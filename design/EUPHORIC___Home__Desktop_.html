@@ -1,0 +1,531 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EUPHORIC — Experimental Creative Technology Studio</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="1d3662836460faaf===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'electric': '#C8F526',
+        'on-electric': '#161E00',
+        'warm-ivory': '#F4F1EA',
+        'muted-silver': '#A1A1AA',
+        'success': '#10B981',
+        'on-success': '#002114',
+        'warning': '#F59E0B',
+        'on-warning': '#261600',
+        'light-primary': '#131316',
+        'light-on-primary': '#F4F1EA',
+        'light-primary-container': '#C8F526',
+        'light-on-primary-container': '#161E00',
+        'light-secondary': '#52525B',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E4E4E7',
+        'light-on-secondary-container': '#27272A',
+        'light-tertiary': '#00668A',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#C8E9FF',
+        'light-on-tertiary-container': '#00354A',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F7F5F0',
+        'light-on-background': '#131316',
+        'light-surface': '#F7F5F0',
+        'light-surface-dim': '#E6E2DA',
+        'light-surface-bright': '#FAF8F5',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1EEE8',
+        'light-surface-container': '#EAE6DF',
+        'light-surface-container-high': '#E2DDD4',
+        'light-surface-container-highest': '#D9D3C8',
+        'light-on-surface': '#131316',
+        'light-surface-variant': '#E2DFD7',
+        'light-on-surface-variant': '#52525B',
+        'light-outline': '#71717A',
+        'light-outline-variant': '#D4D4D8',
+        'light-inverse-surface': '#18181B',
+        'light-inverse-on-surface': '#F4F1EA',
+        'light-inverse-primary': '#C8F526',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#F4F1EA',
+        'dark-on-primary': '#131316',
+        'dark-primary-container': '#C8F526',
+        'dark-on-primary-container': '#161E00',
+        'dark-secondary': '#A1A1AA',
+        'dark-on-secondary': '#18181B',
+        'dark-secondary-container': '#27272A',
+        'dark-on-secondary-container': '#E4E4E7',
+        'dark-tertiary': '#7BD0FF',
+        'dark-on-tertiary': '#00354A',
+        'dark-tertiary-container': '#004C69',
+        'dark-on-tertiary-container': '#C4E7FF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#131316',
+        'dark-on-background': '#F4F1EA',
+        'dark-surface': '#131316',
+        'dark-surface-dim': '#0E0E11',
+        'dark-surface-bright': '#27272A',
+        'dark-surface-container-lowest': '#0E0E11',
+        'dark-surface-container-low': '#18181B',
+        'dark-surface-container': '#1F1F23',
+        'dark-surface-container-high': '#27272C',
+        'dark-surface-container-highest': '#323238',
+        'dark-on-surface': '#F4F1EA',
+        'dark-surface-variant': '#27272C',
+        'dark-on-surface-variant': '#A1A1AA',
+        'dark-outline': '#71717A',
+        'dark-outline-variant': '#2E2E34',
+        'dark-inverse-surface': '#F4F1EA',
+        'dark-inverse-on-surface': '#131316',
+        'dark-inverse-primary': '#516600',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-sm': '48px',
+        'section-md': '72px',
+        'section-lg': '112px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'editorial': ['"Instrument Serif"', 'sans-serif'],
+        'headline': ['"Sora"', 'sans-serif'],
+        'title': ['"Manrope"', 'sans-serif'],
+        'body': ['"Manrope"', 'sans-serif'],
+        'label': ['"Manrope"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['72px', { lineHeight: '74px', letterSpacing: '-2.0px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-1.0px', fontWeight: '700' }],
+        'display-md': ['52px', { lineHeight: '56px', letterSpacing: '-1.5px', fontWeight: '600' }],
+        'display-md-mobile': ['30px', { lineHeight: '34px', letterSpacing: '-0.75px', fontWeight: '600' }],
+        'editorial-lg': ['72px', { lineHeight: '74px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'editorial-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'editorial-md': ['44px', { lineHeight: '48px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'editorial-md-mobile': ['28px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-sm': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.6px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.8px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'card-hover': '260ms',
+        'surface-enter': '320ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'card-hover': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'card-hover': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&amp;family=Sora:wght@500;600&amp;family=Instrument+Serif:ital@0;1&amp;family=Manrope:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased selection:bg-electric selection:text-on-electric">
+  <div class="relative min-h-screen overflow-x-hidden">
+    <!-- Selective Floating Studio Navigation -->
+    <header class="sticky top-0 z-40 px-page-margin pt-gutter-lg">
+      <div class="max-w-[1360px] mx-auto rounded-full bg-light-surface-container/80 dark:bg-dark-surface-container-low/75 backdrop-blur-xl border border-light-outline-variant/60 dark:border-dark-outline-variant px-gutter-lg py-gutter-sm flex items-center justify-between gap-gutter-lg">
+        <a href="HomeDesktop.html" class="flex items-center gap-gutter-sm shrink-0">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="text-light-on-surface dark:text-electric">
+            <path d="M4 5H20M4 12H15M4 19H20" stroke="currentColor" stroke-width="2" stroke-linecap="square"></path>
+          </svg>
+          <span class="font-display text-title-lg tracking-tight text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-lg">EUPHORIC</span>
+        </a>
+
+        <nav aria-label="Primary navigation" class="hidden lg:flex items-center gap-gutter-md">
+          <a href="#ecosystem" class="font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-electric transition-colors duration-state-change" data-design-text-token="label-lg">Discover</a>
+          <span aria-hidden="true" class="text-light-outline-variant dark:text-dark-outline-variant">/</span>
+          <a href="#projects" class="font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-electric transition-colors duration-state-change" data-design-text-token="label-lg">Projects</a>
+          <span aria-hidden="true" class="text-light-outline-variant dark:text-dark-outline-variant">/</span>
+          <a href="../tools-directory/ToolsUtilities.html" class="font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-electric transition-colors duration-state-change" data-design-text-token="label-lg">Tools</a>
+          <span aria-hidden="true" class="text-light-outline-variant dark:text-dark-outline-variant">/</span>
+          <a href="#about" class="font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-electric transition-colors duration-state-change" data-design-text-token="label-lg">About</a>
+          <span aria-hidden="true" class="text-light-outline-variant dark:text-dark-outline-variant">/</span>
+          <a href="#updates" class="font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-electric transition-colors duration-state-change" data-design-text-token="label-lg">Resources</a>
+          <span aria-hidden="true" class="text-light-outline-variant dark:text-dark-outline-variant">/</span>
+          <a href="#contact" class="font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-electric transition-colors duration-state-change" data-design-text-token="label-lg">Contact</a>
+        </nav>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <button id="theme-toggle" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Toggle color theme" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:border-electric transition-colors duration-state-change">
+            <span id="theme-icon" class="material-symbols-outlined text-title-md" aria-hidden="true">light_mode</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-[1360px] mx-auto px-page-margin">
+      <!-- ASYMMETRICAL EDITORIAL HERO -->
+      <section class="pt-section-sm pb-section-lg grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+        <div class="lg:col-span-7 flex flex-col gap-gutter-xl">
+          <div class="flex items-center gap-gutter-md">
+            <span class="w-2.5 h-2.5 rounded-full bg-electric"></span>
+            <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">EUPHORIC · CREATIVE TECHNOLOGY STUDIO</span>
+          </div>
+
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">Building <span class="font-editorial italic font-normal text-light-on-surface dark:text-electric">ideas</span><br>into reality.</h1>
+
+          <p class="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-xl text-pretty" data-design-text-token="body-lg">
+            An independent digital studio and experimental software laboratory crafting browser-native utilities, architectural web experiences, and purposeful tools.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-gutter-md">
+            <a href="#ecosystem" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-sm rounded-full bg-electric text-on-electric px-gutter-xl py-gutter-md font-label text-label-lg transition-transform duration-state-change hover:-translate-y-0.5">
+              <span data-design-text-token="label-lg">Explore</span>
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_downward</span>
+            </a>
+
+            <a href="#projects" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-gutter-sm rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface px-gutter-xl py-gutter-md font-label text-label-lg hover:border-light-on-surface dark:hover:border-electric transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Discover</span>
+            </a>
+          </div>
+
+          <div class="pt-gutter-lg border-t border-light-outline-variant/60 dark:border-dark-outline-variant flex items-center justify-between max-w-xl">
+            <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Scroll to explore ecosystem</span>
+            <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="label-sm">01 — 07</span>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 relative">
+          <div class="relative rounded-md overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant bg-dark-surface-container-lowest">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDH5q8hedIBuEx6rfBQTTqYFwY0MsA0gpJXVr_Kr-L8fS6Cbqb7MmEbYtQQRehw9pAcnsNQWJfoDMMuaPkYwW7EtouTXubyfABLOgncIcdDNxIF6QERMrtliVoU7Dd3coem0dqFkZ5grz3u5ZR2MWbpGPZ2iFR68XQBcPbgbPvGJ-CzFi_KKwQ-pe7IIDr3L4D-4y68bpH58Blsmwies_GFf2D8MMpXyYUSJzbTatzk7onNnNA2kXTpiJb0oTuxXdM" alt="Sculptural charcoal architectural planes and smoked glass prism" class="w-full aspect-[3/4] object-cover" data-stitch-original-src="a1737ffdb6d2d87a===../../images/studio_hero_sculpture.jpg">
+            <!-- Selective Floating Glass Fragment -->
+            <div class="absolute bottom-gutter-lg left-gutter-lg right-gutter-lg rounded-DEFAULT bg-dark-surface-container-lowest/75 backdrop-blur-xl border border-dark-outline-variant px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+              <div class="flex flex-col">
+                <span class="font-label text-label-sm uppercase text-electric" data-design-text-token="label-sm">Studio Index</span>
+                <span class="font-title text-title-sm text-warm-ivory" data-design-text-token="title-sm">Experimental Digital Architecture</span>
+              </div>
+              <span class="material-symbols-outlined text-title-lg text-warm-ivory" aria-hidden="true">north_east</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION A — INTRODUCTION (Editorial Manifesto) -->
+      <section class="py-section-lg border-t border-light-outline-variant dark:border-dark-outline-variant grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl">
+        <div class="lg:col-span-3">
+          <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">01 / Introduction</span>
+        </div>
+        <div class="lg:col-span-9 flex flex-col gap-gutter-xl">
+          <h2 class="font-display text-display-md-mobile md:text-display-md text-light-on-surface dark:text-dark-on-surface text-balance" data-design-text-token="display-md">
+            Where <span class="font-editorial italic font-normal">rigorous engineering</span> meets editorial restraint.
+          </h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-xl">
+            <p class="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty" data-design-text-token="body-lg">
+              EUPHORIC operates at the intersection of software craft, interactive research, and practical digital utility. We reject bloated templates in favor of interfaces that respect attention.
+            </p>
+            <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty" data-design-text-token="body-md">
+              Every project and browser tool in our ecosystem is built to solve real problems with precision—combining solid architectural structure with selective, tactile translucency.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION B — DIGITAL ECOSYSTEM (Interactive Architectural Index, Not Cards) -->
+      <section id="ecosystem" class="py-section-lg border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-xl">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">02 / Digital Ecosystem</span>
+            <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-lg">Four disciplines, one studio</h2>
+          </div>
+          <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-md" data-design-text-token="body-md">Select a discipline to inspect how EUPHORIC structures its software, tools, and research.</p>
+        </div>
+
+        <div class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant border-y border-light-outline-variant dark:border-dark-outline-variant">
+          <a href="../tools-directory/ToolsUtilities.html" class="group py-gutter-xl grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-center transition-colors duration-state-change hover:bg-light-surface-container-low/50 dark:hover:bg-dark-surface-container-low/60 px-gutter-md">
+            <span class="md:col-span-2 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant group-hover:text-electric tabular-nums" data-design-text-token="label-md">01 · UTILITIES</span>
+            <h3 class="md:col-span-4 font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">Tools &amp; Browser Utilities</h3>
+            <p class="md:col-span-5 font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">Zero-install instruments for contrast verification, SVG cleanup, and modular type scales.</p>
+            <div class="md:col-span-1 flex justify-end">
+              <span class="material-symbols-outlined text-title-lg text-light-on-surface-variant dark:text-dark-on-surface-variant group-hover:text-electric transition-transform duration-state-change group-hover:translate-x-1" aria-hidden="true">arrow_forward</span>
+            </div>
+          </a>
+
+          <a href="#projects" class="group py-gutter-xl grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-center transition-colors duration-state-change hover:bg-light-surface-container-low/50 dark:hover:bg-dark-surface-container-low/60 px-gutter-md">
+            <span class="md:col-span-2 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant group-hover:text-electric tabular-nums" data-design-text-token="label-md">02 · SOFTWARE</span>
+            <h3 class="md:col-span-4 font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">Original Projects</h3>
+            <p class="md:col-span-5 font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">Focused web applications and creative environments with transparent release status.</p>
+            <div class="md:col-span-1 flex justify-end">
+              <span class="material-symbols-outlined text-title-lg text-light-on-surface-variant dark:text-dark-on-surface-variant group-hover:text-electric transition-transform duration-state-change group-hover:translate-x-1" aria-hidden="true">arrow_forward</span>
+            </div>
+          </a>
+
+          <a href="#updates" class="group py-gutter-xl grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-center transition-colors duration-state-change hover:bg-light-surface-container-low/50 dark:hover:bg-dark-surface-container-low/60 px-gutter-md">
+            <span class="md:col-span-2 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant group-hover:text-electric tabular-nums" data-design-text-token="label-md">03 · LIBRARY</span>
+            <h3 class="md:col-span-4 font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">Resources &amp; Guides</h3>
+            <p class="md:col-span-5 font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">Technical notes, interface architecture studies, and open documentation.</p>
+            <div class="md:col-span-1 flex justify-end">
+              <span class="material-symbols-outlined text-title-lg text-light-on-surface-variant dark:text-dark-on-surface-variant group-hover:text-electric transition-transform duration-state-change group-hover:translate-x-1" aria-hidden="true">arrow_forward</span>
+            </div>
+          </a>
+
+          <a href="#about" class="group py-gutter-xl grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-center transition-colors duration-state-change hover:bg-light-surface-container-low/50 dark:hover:bg-dark-surface-container-low/60 px-gutter-md">
+            <span class="md:col-span-2 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant group-hover:text-electric tabular-nums" data-design-text-token="label-md">04 · LAB</span>
+            <h3 class="md:col-span-4 font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">Experimental Innovation</h3>
+            <p class="md:col-span-5 font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">Ongoing material, shader, and interaction prototypes tested before production release.</p>
+            <div class="md:col-span-1 flex justify-end">
+              <span class="material-symbols-outlined text-title-lg text-light-on-surface-variant dark:text-dark-on-surface-variant group-hover:text-electric transition-transform duration-state-change group-hover:translate-x-1" aria-hidden="true">arrow_forward</span>
+            </div>
+          </a>
+        </div>
+      </section>
+
+      <!-- SECTION C — FEATURED PROJECTS (Asymmetrical Editorial Showcase) -->
+      <section id="projects" class="py-section-lg border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-xl">
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">03 / Featured Projects</span>
+          <h2 class="font-display text-display-md-mobile md:text-display-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="display-md">
+            Selected <span class="font-editorial italic font-normal">works</span>
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+          <!-- Large Primary Project -->
+          <article class="lg:col-span-7 group flex flex-col gap-gutter-md">
+            <div class="overflow-hidden rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-dark-surface-container-lowest">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDqloc88DBxwVA_UGSLK0MQH5nenn6kzuVlWQcOTjDvbcydQehdtV4M7IZ3q2arv98prnnVwhimOjZ2eKFxSfsNhCiNO8cZDDrgdhjAKWON6J2yz0b6xQKdHtC7WIQ6eYQ5sILVp1vuiqA1fwdVjOj_nVyDS7u29W2yKOmYKlq53lUGWsqge1Hi_NnNOv4W_U9M0O1S_QUWtZ_MKDzZsHfqgT92Xtytz4oyEvgZImWti5ZZDbBKQxB6HZW9NqLG4DZ9sw" alt="Monolith Workspace architectural study" class="w-full aspect-video object-cover transition-transform duration-card-hover group-hover:scale-[1.02]" data-stitch-original-src="a3d7ea948ffd0762===../../images/studio_project_monolith.jpg">
+            </div>
+            <div class="flex items-start justify-between gap-gutter-md pt-gutter-xs">
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center gap-gutter-sm">
+                  <h3 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">Prism Workspace</h3>
+                  <span class="px-gutter-sm py-gutter-xs rounded-full bg-success/15 text-success font-label text-label-sm" data-design-text-token="label-sm">Released</span>
+                </div>
+                <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-xl" data-design-text-token="body-md">A calm, local-first browser workspace for organizing structured technical notes and design specifications.</p>
+              </div>
+              <a href="#projects" class="shrink-0 w-10 h-10 rounded-full border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface dark:text-dark-on-surface group-hover:bg-electric group-hover:text-on-electric group-hover:border-electric transition-colors duration-state-change" aria-label="Inspect Prism Workspace">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">north_east</span>
+              </a>
+            </div>
+          </article>
+
+          <!-- Offset Secondary Project -->
+          <article class="lg:col-span-5 lg:mt-section-sm group flex flex-col gap-gutter-md">
+            <div class="overflow-hidden rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-dark-surface-container-lowest">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCJ8oRtMvrkyU-wnK6xLEzQcEpe_uzDf95857NVp6ObeqXTcPlIp9j2a2jct4oXElVU6H6_CMxLClv30kVuNdP1_KscClkHKYCrl86F-CYnH_P-_IdQjJrz2L9lo7YAgQ-HlBYoJEyHFEo9vBU0XxO3yMsVh90HdGINEkGsogSj1oaThy0I5DQD6L31IeBtPlmqo8yKxaEXLiQG7Z4wT3Y9s_RzeLjL8KbHrZoz03wdQMFuvYzcPUrxpNr5wT828w" alt="Kinetic Surface Engine optical glass study" class="w-full aspect-[4/3] object-cover transition-transform duration-card-hover group-hover:scale-[1.02]" data-stitch-original-src="fbb6419ef645c8b6===../../images/studio_project_prism.jpg">
+            </div>
+            <div class="flex items-start justify-between gap-gutter-md pt-gutter-xs">
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center gap-gutter-sm">
+                  <h3 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-sm">Kinetic Surface Engine</h3>
+                  <span class="px-gutter-sm py-gutter-xs rounded-full bg-warning/15 text-warning font-label text-label-sm" data-design-text-token="label-sm">In Development</span>
+                </div>
+                <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">Interactive optical-glass and surface-refraction toolkit currently in active engineering preview.</p>
+              </div>
+              <a href="#projects" class="shrink-0 w-10 h-10 rounded-full border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface dark:text-dark-on-surface group-hover:bg-electric group-hover:text-on-electric group-hover:border-electric transition-colors duration-state-change" aria-label="Inspect Kinetic Surface Engine">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">north_east</span>
+              </a>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- SECTION D — TOOLS & UTILITIES (Interactive Discovery Strip) -->
+      <section class="py-section-lg border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-xl">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">04 / Tools &amp; Utilities</span>
+            <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-lg">Precision browser instruments</h2>
+          </div>
+          <a href="../tools-directory/ToolsUtilities.html" class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-on-surface dark:text-electric hover:underline" data-design-text-token="label-lg">
+            <span>Open full directory</span>
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+          </a>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+          <div class="lg:col-span-4 rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col justify-between gap-gutter-lg">
+            <div class="flex flex-col gap-gutter-sm">
+              <span class="font-label text-label-sm uppercase text-electric" data-design-text-token="label-sm">Featured Utility</span>
+              <h3 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-sm">Spectrum Contrast Lab</h3>
+              <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">Verify WCAG AA/AAA ratios and export balanced charcoal and electric tonal scales.</p>
+            </div>
+            <a href="../tools-directory/ToolsUtilities.html" class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-on-surface dark:text-electric hover:underline" data-design-text-token="label-lg">
+              <span>Launch utility</span>
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">north_east</span>
+            </a>
+          </div>
+
+          <div class="lg:col-span-8 rounded-md bg-light-surface-container/60 dark:bg-dark-surface-container/60 backdrop-blur-xl border border-light-outline-variant dark:border-dark-outline-variant divide-y divide-light-outline-variant/60 dark:divide-dark-outline-variant">
+            <a href="../tools-directory/ToolsUtilities.html" class="p-gutter-lg flex items-center justify-between gap-gutter-md hover:bg-light-surface-container-high/50 dark:hover:bg-dark-surface-container-high/50 transition-colors duration-state-change">
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Vector Path Cleaner</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Optimize inline SVG paths and strip redundant metadata.</span>
+              </div>
+              <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0" data-design-text-token="label-sm">Graphics</span>
+            </a>
+
+            <a href="../tools-directory/ToolsUtilities.html" class="p-gutter-lg flex items-center justify-between gap-gutter-md hover:bg-light-surface-container-high/50 dark:hover:bg-dark-surface-container-high/50 transition-colors duration-state-change">
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Type Scale Architect</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Compute modular desktop and mobile type ramps with tracking tokens.</span>
+              </div>
+              <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0" data-design-text-token="label-sm">Typography</span>
+            </a>
+
+            <a href="../tools-directory/ToolsUtilities.html" class="p-gutter-lg flex items-center justify-between gap-gutter-md hover:bg-light-surface-container-high/50 dark:hover:bg-dark-surface-container-high/50 transition-colors duration-state-change">
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Structured Data Formatter</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Validate, diff, and convert JSON and YAML payloads locally.</span>
+              </div>
+              <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0" data-design-text-token="label-sm">Developer</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION E — ABOUT EUPHORIC (Editorial Composition) -->
+      <section id="about" class="py-section-lg border-t border-light-outline-variant dark:border-dark-outline-variant grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+        <div class="lg:col-span-5">
+          <div class="overflow-hidden rounded-md border border-light-outline-variant dark:border-dark-outline-variant">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBVUtK2XVEp8RpnbUn4T5AqiOarW7D5S4hZI7u5tFLaYlAMZkx89wLxb9Rtwh4FgfzO6q4iHCNaKo5KlGG0C4RSNOcutnNCoS3Ve9AeaSmem-h8-H4ic1QMcp3E9zNonC_Va0LmCPRDZ8Ue8NGO954gLEk-U147T4t8QZxMSgiXYXFqv7zTN_JeNn8ZHxNZwQpp996NgAcNb4h_FKOQpfZColnPnGpQijdM0waNzoKxEQZvRuQ_dpQGI9HarsW9fic" alt="Layered translucent acrylic and brushed steel material study" class="w-full aspect-[4/3] object-cover" data-stitch-original-src="4e9622738c3e67cf===../../images/studio_about_material.jpg">
+          </div>
+        </div>
+        <div class="lg:col-span-7 flex flex-col gap-gutter-lg">
+          <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">05 / About EUPHORIC</span>
+          <h2 class="font-editorial text-editorial-md-mobile md:text-editorial-md text-light-on-surface dark:text-dark-on-surface text-balance" data-design-text-token="editorial-md">
+            “Useful software should feel as considered as an architectural object—quiet, legible, and built to endure.”
+          </h2>
+          <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-prose text-pretty" data-design-text-token="body-md">
+            EUPHORIC is dedicated to thoughtful digital craft. We build without artificial urgency, inflated claims, or noisy interfaces—focusing instead on clear typography, honest engineering, and experiences people genuinely enjoy using.
+          </p>
+        </div>
+      </section>
+
+      <!-- SECTION F — LATEST UPDATES (Publication Index) -->
+      <section id="updates" class="py-section-lg border-t border-light-outline-variant dark:border-dark-outline-variant grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl">
+        <div class="lg:col-span-4 flex flex-col gap-gutter-sm">
+          <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">06 / Latest Updates</span>
+          <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">Studio dispatches &amp; releases</h2>
+        </div>
+        <div class="lg:col-span-8 divide-y divide-light-outline-variant dark:divide-dark-outline-variant border-t border-light-outline-variant dark:border-dark-outline-variant lg:border-t-0">
+          <article class="py-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-electric" data-design-text-token="label-sm">DEC 2026 · IDENTITY</span>
+              <h3 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-lg">EUPHORIC Studio Architecture &amp; Editorial System</h3>
+            </div>
+            <span class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0" data-design-text-token="label-md">Read note →</span>
+          </article>
+
+          <article class="py-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">NOV 2026 · RELEASE</span>
+              <h3 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-lg">Spectrum Contrast Lab v1.2 with Tonal Scale Export</h3>
+            </div>
+            <span class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0" data-design-text-token="label-md">Release notes →</span>
+          </article>
+        </div>
+      </section>
+
+      <!-- SECTION G — FINAL CTA -->
+      <section id="contact" class="py-section-lg border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col items-start gap-gutter-xl">
+        <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">07 / Contact</span>
+        <h2 class="font-display text-display-md-mobile md:text-display-md text-light-on-surface dark:text-dark-on-surface max-w-4xl text-balance" data-design-text-token="display-md">
+          Ready to turn a sharp <span class="font-editorial italic font-normal text-light-on-surface dark:text-electric">concept</span> into software?
+        </h2>
+        <a href="#contact" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-sm rounded-full bg-electric text-on-electric px-gutter-xl py-gutter-md font-label text-label-lg transition-transform duration-state-change hover:-translate-y-0.5">
+          <span data-design-text-token="label-lg">Start a conversation</span>
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+        </a>
+      </section>
+    </main>
+
+    <!-- SECTION H — FOOTER -->
+    <footer class="border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+      <div class="max-w-[1360px] mx-auto px-page-margin py-section-sm grid grid-cols-1 md:grid-cols-12 gap-gutter-xl">
+        <div class="md:col-span-5 flex flex-col gap-gutter-sm">
+          <span class="font-display text-title-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-lg">EUPHORIC</span>
+          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-xs" data-design-text-token="body-sm">Building ideas into reality. Experimental creative technology studio and digital tools ecosystem.</p>
+        </div>
+        <div class="md:col-span-2 flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm uppercase text-light-on-surface dark:text-dark-on-surface mb-gutter-xs" data-design-text-token="label-sm">Studio</span>
+          <a href="#ecosystem" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-electric" data-design-text-token="body-sm">Discover</a>
+          <a href="#projects" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-electric" data-design-text-token="body-sm">Projects</a>
+          <a href="../tools-directory/ToolsUtilities.html" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-electric" data-design-text-token="body-sm">Tools</a>
+        </div>
+        <div class="md:col-span-2 flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm uppercase text-light-on-surface dark:text-dark-on-surface mb-gutter-xs" data-design-text-token="label-sm">Editorial</span>
+          <a href="#about" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-electric" data-design-text-token="body-sm">About</a>
+          <a href="#updates" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-electric" data-design-text-token="body-sm">Resources</a>
+          <a href="#contact" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-electric" data-design-text-token="body-sm">Contact</a>
+        </div>
+        <div class="md:col-span-3 flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm uppercase text-light-on-surface dark:text-dark-on-surface mb-gutter-xs" data-design-text-token="label-sm">Legal</span>
+          <a href="#privacy" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-electric" data-design-text-token="body-sm">Privacy Policy</a>
+          <a href="#terms" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-electric" data-design-text-token="body-sm">Terms of Use</a>
+          <a href="#copyright" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-electric" data-design-text-token="body-sm">Copyright &amp; Legal</a>
+        </div>
+      </div>
+      <div class="border-t border-light-outline-variant/60 dark:border-dark-outline-variant">
+        <div class="max-w-[1360px] mx-auto px-page-margin py-gutter-lg">
+          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">© 2026 EUPHORIC. All Rights Reserved.</p>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var toggle = document.getElementById('theme-toggle');
+      var icon = document.getElementById('theme-icon');
+      if (!toggle || !icon) return;
+      toggle.addEventListener('click', function () {
+        var isDark = document.documentElement.classList.toggle('dark');
+        icon.textContent = isDark ? 'light_mode' : 'dark_mode';
+      });
+    })();
+  </script>
+
+
+</body></html>

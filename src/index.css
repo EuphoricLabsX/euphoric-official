@@ -1,0 +1,191 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-electric: #C8F526;
+  --color-electric-ink: #3D5200;
+  --color-on-electric: #161E00;
+  --color-warm-ivory: #F4F1EA;
+  --color-muted-silver: #A1A1AA;
+  --color-success: #10B981;
+  --color-success-ink: #047857;
+  --color-on-success: #002114;
+  --color-warning: #F59E0B;
+  --color-warning-ink: #92400E;
+  --color-on-warning: #261600;
+
+  --color-light-primary: #131316;
+  --color-light-on-primary: #F4F1EA;
+  --color-light-primary-container: #C8F526;
+  --color-light-on-primary-container: #161E00;
+  --color-light-secondary: #52525B;
+  --color-light-background: #F7F5F0;
+  --color-light-surface: #F7F5F0;
+  --color-light-surface-dim: #E6E2DA;
+  --color-light-surface-bright: #FAF8F5;
+  --color-light-surface-container-lowest: #FFFFFF;
+  --color-light-surface-container-low: #F1EEE8;
+  --color-light-surface-container: #EAE6DF;
+  --color-light-surface-container-high: #E2DDD4;
+  --color-light-surface-container-highest: #D9D3C8;
+  --color-light-on-surface: #131316;
+  --color-light-on-surface-variant: #52525B;
+  --color-light-outline: #71717A;
+  --color-light-outline-variant: #D4D4D8;
+
+  --color-dark-primary: #F4F1EA;
+  --color-dark-on-primary: #131316;
+  --color-dark-primary-container: #C8F526;
+  --color-dark-on-primary-container: #161E00;
+  --color-dark-secondary: #A1A1AA;
+  --color-dark-background: #131316;
+  --color-dark-surface: #131316;
+  --color-dark-surface-dim: #0E0E11;
+  --color-dark-surface-bright: #27272A;
+  --color-dark-surface-container-lowest: #0E0E11;
+  --color-dark-surface-container-low: #18181B;
+  --color-dark-surface-container: #1F1F23;
+  --color-dark-surface-container-high: #27272C;
+  --color-dark-surface-container-highest: #323238;
+  --color-dark-on-surface: #F4F1EA;
+  --color-dark-on-surface-variant: #A1A1AA;
+  --color-dark-outline: #71717A;
+  --color-dark-outline-variant: #2E2E34;
+
+  --font-display: "Space Grotesk", sans-serif;
+  --font-editorial: "Instrument Serif", Georgia, serif;
+  --font-headline: "Sora", sans-serif;
+  --font-title: "Manrope", sans-serif;
+  --font-body: "Manrope", sans-serif;
+  --font-label: "Manrope", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --ease-state-change: cubic-bezier(0.2, 0, 0, 1);
+  --ease-card-hover: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-surface-enter: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #F7F5F0;
+    color: #131316;
+  }
+
+  html.dark {
+    background-color: #131316;
+    color: #F4F1EA;
+  }
+
+  body {
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background-color: #C8F526;
+    color: #161E00;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Custom studio range inputs */
+input[type="range"].studio-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  background: #D4D4D8;
+  outline: none;
+}
+
+html.dark input[type="range"].studio-range {
+  background: #2E2E34;
+}
+
+input[type="range"].studio-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #131316;
+  border: 2px solid #F7F5F0;
+  cursor: pointer;
+}
+
+html.dark input[type="range"].studio-range::-webkit-slider-thumb {
+  background: #C8F526;
+  border: 2px solid #131316;
+}
+
+input[type="range"].studio-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #131316;
+  border: 2px solid #F7F5F0;
+  cursor: pointer;
+}
+
+html.dark input[type="range"].studio-range::-moz-range-thumb {
+  background: #C8F526;
+  border: 2px solid #131316;
+}
+
+/* Studio type scale utility helpers */
+.studio-container {
+  max-width: 1360px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 24px;
+  padding-right: 24px;
+}
+
+.studio-accent-text {
+  color: #3D5200;
+}
+html.dark .studio-accent-text {
+  color: #C8F526;
+}
+
+.studio-success-text {
+  color: #047857;
+}
+html.dark .studio-success-text {
+  color: #10B981;
+}
+
+.studio-warning-text {
+  color: #92400E;
+}
+html.dark .studio-warning-text {
+  color: #F59E0B;
+}
+
+@keyframes studio-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-studio-enter {
+  animation: studio-enter 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
