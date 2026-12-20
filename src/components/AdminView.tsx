@@ -293,9 +293,22 @@ export function AdminView() {
           </div>
 
           {authError && (
-            <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 flex items-start gap-2.5 text-[13px] font-body studio-warning-text">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{authError}</span>
+            <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 flex flex-col gap-2.5 text-[13px] font-body studio-warning-text">
+              <div className="flex items-start gap-2.5">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{authError}</span>
+              </div>
+              {authError.includes('auth/unauthorized-domain') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(window.location.hostname).catch(() => {});
+                  }}
+                  className="self-start rounded-full border border-amber-500/40 px-3 py-1 font-label text-[11px] font-semibold hover:bg-amber-500/15 transition-colors cursor-pointer"
+                >
+                  Copy domain: {window.location.hostname}
+                </button>
+              )}
             </div>
           )}
 

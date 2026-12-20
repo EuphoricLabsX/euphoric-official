@@ -471,9 +471,22 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     try {
       await signInWithGoogle();
     } catch (err) {
-      setAuthError(
-        err instanceof Error ? err.message : 'Google sign-in was cancelled.',
-      );
+      const code = (err as { code?: string } | null)?.code;
+      if (code === 'auth/unauthorized-domain') {
+        setAuthError(
+          `auth/unauthorized-domain: Add "${window.location.hostname}" to Firebase Console → Authentication → Settings → Authorized domains.`,
+        );
+      } else if (code === 'auth/popup-blocked') {
+        setAuthError(
+          'Your browser blocked the Google sign-in popup. Allow popups for this site and try again.',
+        );
+      } else if (code === 'auth/popup-closed-by-user') {
+        setAuthError('Sign-in was cancelled before completing.');
+      } else {
+        setAuthError(
+          err instanceof Error ? err.message : 'Google sign-in was cancelled.',
+        );
+      }
     }
   }, []);
 
