@@ -524,7 +524,7 @@ export const INITIAL_STUDIO_STATE: StudioState = {
       section: 'Publication Index',
       status: 'Published',
       lastUpdated: 'Dec 01, 2026',
-      summary: 'Chronological notes and release announcements synced with /build-admin.',
+      summary: 'Chronological notes and release announcements from the studio.',
     },
     {
       id: 'page-contact',

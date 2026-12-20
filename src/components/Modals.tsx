@@ -309,7 +309,7 @@ export function ContactModal({
             <CheckCircle2 className="w-6 h-6" />
           </div>
           <p className="font-body text-[15px] leading-relaxed text-light-on-surface dark:text-dark-on-surface">
-            Your note has been saved securely to the studio database. Administrators can review it inside <span className="font-mono text-xs">/build-admin → Announcements &amp; Inbox</span>.
+            Thank you for reaching out. Your message has been received and our team will follow up soon.
           </p>
           <button
             type="button"
@@ -418,7 +418,7 @@ const LEGAL_CONTENT: Record<LegalDocKey, { title: string; updated: string; parag
     updated: 'Last updated December 20, 2026',
     paragraphs: [
       'EUPHORIC browser utilities execute entirely client-side inside your browser tab. SVG markup, JSON/YAML payloads, color scales, and typography configurations are never transmitted to an external server.',
-      'Studio media assets and content managed inside /build-admin are stored securely in PostgreSQL and served via validated read-only routes.',
+      'Studio media assets and published content are stored securely in PostgreSQL and served via validated read-only routes.',
       'We do not run behavioral tracking pixels, advertising cookies, or third-party session recorders.',
     ],
   },

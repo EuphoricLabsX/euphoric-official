@@ -29,18 +29,9 @@ export function PublicFooter({ compact = false, onOpenLegal }: PublicFooterProps
             )}
             <span>EUPHORIC</span>
           </button>
-          <div className="flex flex-wrap items-center justify-center gap-6">
-            <button
-              type="button"
-              onClick={() => navigate({ view: 'admin', section: 'overview' })}
-              className="font-mono text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-electric transition-colors cursor-pointer"
-            >
-              /build-admin
-            </button>
-            <p className="font-body text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              {state.hero.copyrightText}
-            </p>
-          </div>
+          <p className="font-body text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            {state.hero.copyrightText}
+          </p>
         </div>
       </footer>
     );
@@ -154,13 +145,6 @@ export function PublicFooter({ compact = false, onOpenLegal }: PublicFooterProps
           <p className="font-body text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
             {state.hero.copyrightText}
           </p>
-          <button
-            type="button"
-            onClick={() => navigate({ view: 'admin', section: 'overview' })}
-            className="self-start sm:self-auto font-mono text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-electric transition-colors cursor-pointer"
-          >
-            /build-admin console →
-          </button>
         </div>
       </div>
     </footer>

@@ -573,7 +573,7 @@ export function HomeView() {
             <div className="lg:col-span-8 divide-y divide-light-outline-variant dark:divide-dark-outline-variant border-t border-light-outline-variant dark:border-dark-outline-variant lg:border-t-0">
               {publishedAnnouncements.length === 0 ? (
                 <p className="py-8 font-body text-[15px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  No published dispatches yet. Create one inside /build-admin.
+                  No published dispatches yet. Check back soon for studio notes and releases.
                 </p>
               ) : (
                 publishedAnnouncements.map((item, idx) => {

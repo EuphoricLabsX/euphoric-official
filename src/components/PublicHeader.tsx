@@ -150,17 +150,6 @@ export function PublicHeader({ onOpenContact }: PublicHeaderProps) {
               </button>
             );
           })}
-          <div className="my-1 border-t border-light-outline-variant/60 dark:border-dark-outline-variant" />
-          <button
-            type="button"
-            onClick={() => {
-              setMobileOpen(false);
-              navigate({ view: 'admin', section: 'overview' });
-            }}
-            className="w-full text-left px-4 py-2.5 rounded-lg font-mono text-xs studio-accent-text hover:bg-light-surface-container/60 dark:hover:bg-dark-surface-container/60 transition-colors cursor-pointer"
-          >
-            /build-admin
-          </button>
         </nav>
       )}
     </header>
