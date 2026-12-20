@@ -17,8 +17,9 @@ const NAV_ITEMS = [
 ];
 
 export function PublicHeader({ onOpenContact }: PublicHeaderProps) {
-  const { route, isDark, toggleTheme, navigate } = useStudio();
+  const { route, isDark, toggleTheme, navigate, resolveSlot } = useStudio();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const logoSlot = resolveSlot('branding.logo');
 
   const handleNav = (item: (typeof NAV_ITEMS)[number]) => {
     setMobileOpen(false);
@@ -47,7 +48,15 @@ export function PublicHeader({ onOpenContact }: PublicHeaderProps) {
           className="flex items-center gap-2 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric rounded-full pr-1"
           aria-label="EUPHORIC Home"
         >
-          <StudioLogo size={22} />
+          {logoSlot.url ? (
+            <img
+              src={logoSlot.url}
+              alt={logoSlot.asset?.alt || 'EUPHORIC logo'}
+              className="w-6 h-6 object-contain shrink-0 rounded-sm"
+            />
+          ) : (
+            <StudioLogo size={22} />
+          )}
           <span className="font-display text-[18px] sm:text-[20px] font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">
             EUPHORIC
           </span>

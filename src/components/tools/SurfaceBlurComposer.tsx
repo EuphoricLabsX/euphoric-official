@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
-import { STUDIO_IMAGES } from '../../data/initialState';
+import { useStudio } from '../../context/StudioContext';
 import { StudioImage } from '../StudioImage';
 
 export function SurfaceBlurComposer() {
+  const { resolveSlot } = useStudio();
+  const backdrop = resolveSlot('tools.blur.backdrop');
   const [tone, setTone] = useState<'dark' | 'light'>('dark');
   const [opacity, setOpacity] = useState(72);
   const [blur, setBlur] = useState(20);
@@ -139,12 +141,19 @@ export function SurfaceBlurComposer() {
 
       {/* Live Preview Canvas */}
       <div className="lg:col-span-7 relative rounded-xl overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant min-h-[420px] flex items-center justify-center p-6 sm:p-10 bg-dark-surface-container-lowest">
-        <StudioImage
-          src={STUDIO_IMAGES.projectPrism}
-          alt="Optical glass refraction backdrop for glass preview"
-          className="absolute inset-0 w-full h-full object-cover"
-          fallbackLabel="Optical Glass Backdrop"
-        />
+        {backdrop.url ? (
+          <StudioImage
+            src={backdrop.url}
+            alt={backdrop.asset?.alt || 'Optical glass refraction backdrop for glass preview'}
+            className="absolute inset-0 w-full h-full object-cover"
+            fallbackLabel="Optical Glass Backdrop"
+          />
+        ) : (
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-[radial-gradient(circle_at_25%_25%,rgba(200,245,38,0.28),transparent_48%),radial-gradient(circle_at_80%_75%,rgba(130,145,255,0.24),transparent_52%),linear-gradient(135deg,#0d0d11_0%,#191922_55%,#0e0e13_100%)]"
+          />
+        )}
 
         <div
           className="relative z-10 w-full max-w-md p-7 sm:p-8 flex flex-col gap-4 transition-all duration-150"

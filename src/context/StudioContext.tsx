@@ -4,18 +4,26 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
 import { INITIAL_STUDIO_STATE } from '../data/initialState';
+import { auth, authFetch, logOut, signInWithGoogle } from '../lib/firebase';
+import { isSafeMediaUrl, withCacheBust } from '../lib/mediaValidation';
 import type {
   AdminSection,
+  AdminUserProfile,
   AnnouncementItem,
   AppearanceConfig,
   AppRoute,
   ContactInquiry,
   HeroContent,
   MediaAsset,
+  MediaCategory,
+  MediaSlot,
+  MediaSlotKey,
   PageEntry,
   ProjectItem,
   SeoConfig,
@@ -23,7 +31,7 @@ import type {
   ToolItem,
 } from '../types/studio';
 
-const STORAGE_KEY = 'euphoric_studio_state_v1';
+const THEME_STORAGE_KEY = 'euphoric_theme_preference';
 
 const VALID_TOOL_SLUGS: ToolItem['slug'][] = [
   'spectrum-contrast-lab',
@@ -35,10 +43,11 @@ const VALID_TOOL_SLUGS: ToolItem['slug'][] = [
 
 const VALID_ADMIN_SECTIONS: AdminSection[] = [
   'overview',
+  'media',
+  'page-media',
   'pages',
   'tools',
   'projects',
-  'media',
   'announcements',
   'seo',
   'appearance',
@@ -80,7 +89,6 @@ function parseHashToRoute(hash: string): AppRoute {
     };
   }
 
-  // In-page section anchor on home
   return { view: 'home', section: cleaned };
 }
 
@@ -98,50 +106,38 @@ function routeToHash(route: AppRoute): string {
   return '#';
 }
 
-function loadInitialState(): StudioState {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return INITIAL_STUDIO_STATE;
-    const parsed = JSON.parse(raw) as Partial<StudioState>;
-    return {
-      ...INITIAL_STUDIO_STATE,
-      ...parsed,
-      hero: { ...INITIAL_STUDIO_STATE.hero, ...(parsed.hero ?? {}) },
-      seo: { ...INITIAL_STUDIO_STATE.seo, ...(parsed.seo ?? {}) },
-      appearance: {
-        ...INITIAL_STUDIO_STATE.appearance,
-        ...(parsed.appearance ?? {}),
-      },
-      projects: Array.isArray(parsed.projects) && parsed.projects.length
-        ? parsed.projects
-        : INITIAL_STUDIO_STATE.projects,
-      tools: Array.isArray(parsed.tools) && parsed.tools.length
-        ? parsed.tools
-        : INITIAL_STUDIO_STATE.tools,
-      announcements: Array.isArray(parsed.announcements)
-        ? parsed.announcements
-        : INITIAL_STUDIO_STATE.announcements,
-      pages: Array.isArray(parsed.pages) && parsed.pages.length
-        ? parsed.pages
-        : INITIAL_STUDIO_STATE.pages,
-      media: Array.isArray(parsed.media) && parsed.media.length
-        ? parsed.media
-        : INITIAL_STUDIO_STATE.media,
-      inquiries: Array.isArray(parsed.inquiries)
-        ? parsed.inquiries
-        : INITIAL_STUDIO_STATE.inquiries,
-    };
-  } catch {
-    return INITIAL_STUDIO_STATE;
-  }
+export interface UploadMediaPayload {
+  name: string;
+  filename: string;
+  category: Exclude<MediaCategory, 'all'>;
+  alt: string;
+  width: number | null;
+  height: number | null;
+  dataBase64: string;
+  assignSlotKey?: MediaSlotKey;
 }
 
 interface StudioContextValue {
   state: StudioState;
   route: AppRoute;
   isDark: boolean;
+  isLoading: boolean;
+  syncError: string | null;
+  isSaving: boolean;
+  authUser: User | null;
+  adminProfile: AdminUserProfile | null;
+  authReady: boolean;
+  authError: string | null;
+  isAdminAuthenticated: boolean;
   navigate: (next: AppRoute) => void;
   toggleTheme: () => void;
+  signInAdmin: () => Promise<void>;
+  signOutAdmin: () => Promise<void>;
+  refreshPublicData: () => Promise<void>;
+  refreshAdminData: () => Promise<void>;
+  resolveAsset: (assetId: string | null | undefined) => MediaAsset | null;
+  resolveAssetUrl: (assetId: string | null | undefined, fallback?: string) => string;
+  resolveSlot: (slotKey: MediaSlotKey) => { slot: MediaSlot | null; asset: MediaAsset | null; url: string };
   updateHero: (patch: Partial<HeroContent>) => void;
   updateSeo: (patch: Partial<SeoConfig>) => void;
   updateAppearance: (patch: Partial<AppearanceConfig>) => void;
@@ -153,10 +149,14 @@ interface StudioContextValue {
   deleteProject: (id: string) => void;
   updateTool: (id: string, patch: Partial<ToolItem>) => void;
   updatePage: (id: string, patch: Partial<PageEntry>) => void;
-  updateMedia: (id: string, patch: Partial<MediaAsset>) => void;
-  addInquiry: (entry: Omit<ContactInquiry, 'id' | 'createdAt' | 'status'>) => void;
+  addInquiry: (entry: Omit<ContactInquiry, 'id' | 'createdAt' | 'status'>) => Promise<void>;
   updateInquiryStatus: (id: string, status: ContactInquiry['status']) => void;
   deleteInquiry: (id: string) => void;
+  uploadMediaAsset: (payload: UploadMediaPayload) => Promise<{ ok: boolean; asset?: MediaAsset; error?: string }>;
+  replaceMediaAsset: (assetId: string, payload: UploadMediaPayload) => Promise<{ ok: boolean; asset?: MediaAsset; error?: string }>;
+  updateMediaMetadata: (assetId: string, patch: { name?: string; alt?: string; category?: string }) => Promise<{ ok: boolean; error?: string }>;
+  deleteMediaAsset: (assetId: string, force?: boolean) => Promise<{ ok: boolean; error?: string; usedIn?: string[] }>;
+  assignMediaSlot: (slotKey: MediaSlotKey, assetId: string | null) => Promise<{ ok: boolean; error?: string }>;
   resetAllData: () => void;
   importStateJson: (jsonText: string) => { ok: boolean; error?: string };
 }
@@ -164,26 +164,152 @@ interface StudioContextValue {
 const StudioContext = createContext<StudioContextValue | null>(null);
 
 export function StudioProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<StudioState>(() => loadInitialState());
+  const [state, setState] = useState<StudioState>(() => {
+    let preferredTheme: 'dark' | 'light' = INITIAL_STUDIO_STATE.appearance.theme;
+    try {
+      const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
+      if (savedTheme === 'light' || savedTheme === 'dark') {
+        preferredTheme = savedTheme;
+      }
+    } catch {
+      // Ignore
+    }
+    return {
+      ...INITIAL_STUDIO_STATE,
+      appearance: { ...INITIAL_STUDIO_STATE.appearance, theme: preferredTheme },
+    };
+  });
+
   const [route, setRoute] = useState<AppRoute>(() =>
     parseHashToRoute(window.location.hash),
   );
+  const [isLoading, setIsLoading] = useState(true);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [adminProfile, setAdminProfile] = useState<AdminUserProfile | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  const saveTimerRef = useRef<number | null>(null);
+  const isAdminAuthenticated = Boolean(authUser && adminProfile?.role === 'admin');
   const isDark = state.appearance.theme === 'dark';
 
-  // Sync localStorage
-  useEffect(() => {
+  // Fetch public bootstrap data from PostgreSQL API
+  const refreshPublicData = useCallback(async () => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // Storage quota exceeded or disabled; ignore gracefully.
+      const res = await fetch('/api/bootstrap', { cache: 'no-store' });
+      if (!res.ok) throw new Error('Unable to reach media backend.');
+      const data = (await res.json()) as {
+        state: StudioState;
+        assets: MediaAsset[];
+        slots: MediaSlot[];
+      };
+      setState((prev) => ({
+        ...data.state,
+        // Keep local theme choice if user explicitly toggled in this browser
+        appearance: {
+          ...data.state.appearance,
+          theme: prev.appearance.theme,
+        },
+        // Keep already-loaded private inquiries if admin is signed in
+        inquiries: isAdminAuthenticated ? prev.inquiries : [],
+        media: data.assets,
+        mediaSlots: data.slots,
+      }));
+      setSyncError(null);
+    } catch (err) {
+      console.error('Bootstrap error:', err);
+      setSyncError('Could not load live media from the server. Showing cached studio defaults.');
+    } finally {
+      setIsLoading(false);
     }
-  }, [state]);
+  }, [isAdminAuthenticated]);
+
+  const refreshAdminData = useCallback(async () => {
+    if (!auth.currentUser) return;
+    try {
+      const res = await authFetch('/api/admin/overview', { cache: 'no-store' });
+      if (res.status === 403) {
+        const errData = (await res.json().catch(() => ({}))) as { error?: string };
+        setAuthError(errData.error ?? 'This account does not have administrator access.');
+        return;
+      }
+      if (!res.ok) throw new Error('Failed to load admin console state.');
+      const data = (await res.json()) as {
+        state: StudioState;
+        assets: MediaAsset[];
+        slots: MediaSlot[];
+      };
+      setState((prev) => ({
+        ...data.state,
+        appearance: { ...data.state.appearance, theme: prev.appearance.theme },
+        media: data.assets,
+        mediaSlots: data.slots,
+      }));
+      setAuthError(null);
+    } catch (err) {
+      console.error('Admin refresh error:', err);
+      setSyncError('Failed to sync admin overview.');
+    }
+  }, []);
+
+  // Initial public load
+  useEffect(() => {
+    refreshPublicData();
+  }, [refreshPublicData]);
+
+  // Listen to Firebase Auth state changes
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      setAuthUser(user);
+      if (!user) {
+        setAdminProfile(null);
+        setAuthReady(true);
+        return;
+      }
+      try {
+        const res = await authFetch('/api/auth/me');
+        if (res.ok) {
+          const data = (await res.json()) as { user: AdminUserProfile };
+          setAdminProfile(data.user);
+          if (data.user?.role === 'admin') {
+            setAuthError(null);
+          } else {
+            setAuthError(
+              `Signed in as ${data.user.email}, which does not have administrator permissions.`,
+            );
+          }
+        } else {
+          setAdminProfile(null);
+        }
+      } catch (err) {
+        console.error('Auth profile fetch error:', err);
+        setAdminProfile(null);
+      } finally {
+        setAuthReady(true);
+      }
+    });
+    return () => unsubscribe();
+  }, []);
+
+  // Whenever admin signs in and is verified, load full admin state (including private inquiries)
+  useEffect(() => {
+    if (isAdminAuthenticated) {
+      refreshAdminData();
+    }
+  }, [isAdminAuthenticated, refreshAdminData]);
 
   // Sync HTML dark class
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
-  }, [isDark]);
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, state.appearance.theme);
+    } catch {
+      // Ignore
+    }
+  }, [isDark, state.appearance.theme]);
 
   // Sync document SEO metadata
   useEffect(() => {
@@ -196,24 +322,79 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     if (ogDesc) ogDesc.setAttribute('content', state.seo.metaDescription);
   }, [state.seo.siteTitle, state.seo.metaDescription]);
 
-  // Handle browser back/forward hash changes
+  // Resolve assets & slots helpers
+  const assetById = useMemo(() => {
+    const map = new Map<string, MediaAsset>();
+    for (const a of state.media) map.set(a.id, a);
+    return map;
+  }, [state.media]);
+
+  const slotByKey = useMemo(() => {
+    const map = new Map<MediaSlotKey, MediaSlot>();
+    for (const s of state.mediaSlots) map.set(s.slotKey, s);
+    return map;
+  }, [state.mediaSlots]);
+
+  const resolveAsset = useCallback(
+    (assetId: string | null | undefined): MediaAsset | null => {
+      if (!assetId) return null;
+      return assetById.get(assetId) ?? null;
+    },
+    [assetById],
+  );
+
+  const resolveAssetUrl = useCallback(
+    (assetId: string | null | undefined, fallback = ''): string => {
+      const asset = resolveAsset(assetId);
+      if (asset && isSafeMediaUrl(asset.path)) {
+        return withCacheBust(asset.path, asset.version);
+      }
+      return fallback && isSafeMediaUrl(fallback) ? fallback : '';
+    },
+    [resolveAsset],
+  );
+
+  const resolveSlot = useCallback(
+    (slotKey: MediaSlotKey) => {
+      const slot = slotByKey.get(slotKey) ?? null;
+      const asset = slot?.assetId ? resolveAsset(slot.assetId) : null;
+      const url =
+        asset && isSafeMediaUrl(asset.path)
+          ? withCacheBust(asset.path, asset.version)
+          : '';
+      return { slot, asset, url };
+    },
+    [slotByKey, resolveAsset],
+  );
+
+  // Live-update browser favicon whenever branding.favicon slot changes
   useEffect(() => {
-    const onHashChange = () => {
-      const next = parseHashToRoute(window.location.hash);
-      setRoute(next);
-    };
+    const favicon = resolveSlot('branding.favicon');
+    if (!favicon.url) return;
+    let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'icon';
+      document.head.appendChild(link);
+    }
+    link.href = favicon.url;
+    if (favicon.asset?.mimeType) {
+      link.type = favicon.asset.mimeType;
+    }
+  }, [resolveSlot]);
+
+  // Hash routing listener
+  useEffect(() => {
+    const onHashChange = () => setRoute(parseHashToRoute(window.location.hash));
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  // Scroll to target section or top on route change
   useEffect(() => {
     if (route.view === 'home' && route.section) {
       const timer = window.setTimeout(() => {
         const el = document.getElementById(route.section!);
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 60);
       return () => window.clearTimeout(timer);
     }
@@ -226,6 +407,80 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       window.location.hash = nextHash;
     }
     setRoute(next);
+  }, []);
+
+  // Debounced persist of core CMS state for authenticated admin edits
+  const persistStateToServer = useCallback(
+    (nextState: StudioState) => {
+      if (!isAdminAuthenticated) return;
+      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+      setIsSaving(true);
+      saveTimerRef.current = window.setTimeout(async () => {
+        try {
+          const res = await authFetch('/api/admin/state', {
+            method: 'PUT',
+            body: JSON.stringify({ state: nextState }),
+          });
+          if (!res.ok) {
+            const errData = (await res.json().catch(() => ({}))) as { error?: string };
+            setSyncError(errData.error ?? 'Failed to save changes to database.');
+            return;
+          }
+          const data = (await res.json()) as { lastSynced?: string };
+          if (data.lastSynced) {
+            setState((prev) => ({ ...prev, lastSynced: data.lastSynced! }));
+          }
+          setSyncError(null);
+          // Re-fetch media usage counts so Used In badges reflect latest edits
+          const overview = await authFetch('/api/admin/overview', { cache: 'no-store' });
+          if (overview.ok) {
+            const fresh = (await overview.json()) as {
+              assets: MediaAsset[];
+              slots: MediaSlot[];
+            };
+            setState((prev) => ({
+              ...prev,
+              media: fresh.assets,
+              mediaSlots: fresh.slots,
+            }));
+          }
+        } catch (err) {
+          console.error('Persist state error:', err);
+          setSyncError('Network error while saving changes.');
+        } finally {
+          setIsSaving(false);
+        }
+      }, 350);
+    },
+    [isAdminAuthenticated],
+  );
+
+  const mutateState = useCallback(
+    (updater: (prev: StudioState) => StudioState) => {
+      setState((prev) => {
+        const next = updater(prev);
+        persistStateToServer(next);
+        return next;
+      });
+    },
+    [persistStateToServer],
+  );
+
+  const signInAdmin = useCallback(async () => {
+    setAuthError(null);
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      setAuthError(
+        err instanceof Error ? err.message : 'Google sign-in was cancelled.',
+      );
+    }
+  }, []);
+
+  const signOutAdmin = useCallback(async () => {
+    await logOut();
+    setAdminProfile(null);
+    setAuthError(null);
   }, []);
 
   const stamp = useCallback(() => formatDateStamp(), []);
@@ -242,52 +497,52 @@ export function StudioProvider({ children }: { children: ReactNode }) {
 
   const updateHero = useCallback(
     (patch: Partial<HeroContent>) => {
-      setState((prev) => ({
+      mutateState((prev) => ({
         ...prev,
         hero: { ...prev.hero, ...patch },
         lastSynced: stamp(),
       }));
     },
-    [stamp],
+    [mutateState, stamp],
   );
 
   const updateSeo = useCallback(
     (patch: Partial<SeoConfig>) => {
-      setState((prev) => ({
+      mutateState((prev) => ({
         ...prev,
         seo: { ...prev.seo, ...patch },
         lastSynced: stamp(),
       }));
     },
-    [stamp],
+    [mutateState, stamp],
   );
 
   const updateAppearance = useCallback(
     (patch: Partial<AppearanceConfig>) => {
-      setState((prev) => ({
+      mutateState((prev) => ({
         ...prev,
         appearance: { ...prev.appearance, ...patch },
         lastSynced: stamp(),
       }));
     },
-    [stamp],
+    [mutateState, stamp],
   );
 
   const addAnnouncement = useCallback(
     (item: Omit<AnnouncementItem, 'id'>) => {
       const id = `ann-${Date.now()}`;
-      setState((prev) => ({
+      mutateState((prev) => ({
         ...prev,
         announcements: [{ ...item, id }, ...prev.announcements],
         lastSynced: stamp(),
       }));
     },
-    [stamp],
+    [mutateState, stamp],
   );
 
   const updateAnnouncement = useCallback(
     (id: string, patch: Partial<AnnouncementItem>) => {
-      setState((prev) => ({
+      mutateState((prev) => ({
         ...prev,
         announcements: prev.announcements.map((a) =>
           a.id === id ? { ...a, ...patch } : a,
@@ -295,18 +550,18 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         lastSynced: stamp(),
       }));
     },
-    [stamp],
+    [mutateState, stamp],
   );
 
   const deleteAnnouncement = useCallback(
     (id: string) => {
-      setState((prev) => ({
+      mutateState((prev) => ({
         ...prev,
         announcements: prev.announcements.filter((a) => a.id !== id),
         lastSynced: stamp(),
       }));
     },
-    [stamp],
+    [mutateState, stamp],
   );
 
   const addProject = useCallback(
@@ -316,18 +571,18 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '');
-      setState((prev) => ({
+      mutateState((prev) => ({
         ...prev,
         projects: [...prev.projects, { ...item, id, slug: slug || id }],
         lastSynced: stamp(),
       }));
     },
-    [stamp],
+    [mutateState, stamp],
   );
 
   const updateProject = useCallback(
     (id: string, patch: Partial<ProjectItem>) => {
-      setState((prev) => ({
+      mutateState((prev) => ({
         ...prev,
         projects: prev.projects.map((p) =>
           p.id === id ? { ...p, ...patch } : p,
@@ -335,34 +590,34 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         lastSynced: stamp(),
       }));
     },
-    [stamp],
+    [mutateState, stamp],
   );
 
   const deleteProject = useCallback(
     (id: string) => {
-      setState((prev) => ({
+      mutateState((prev) => ({
         ...prev,
         projects: prev.projects.filter((p) => p.id !== id),
         lastSynced: stamp(),
       }));
     },
-    [stamp],
+    [mutateState, stamp],
   );
 
   const updateTool = useCallback(
     (id: string, patch: Partial<ToolItem>) => {
-      setState((prev) => ({
+      mutateState((prev) => ({
         ...prev,
         tools: prev.tools.map((t) => (t.id === id ? { ...t, ...patch } : t)),
         lastSynced: stamp(),
       }));
     },
-    [stamp],
+    [mutateState, stamp],
   );
 
   const updatePage = useCallback(
     (id: string, patch: Partial<PageEntry>) => {
-      setState((prev) => ({
+      mutateState((prev) => ({
         ...prev,
         pages: prev.pages.map((p) =>
           p.id === id ? { ...p, ...patch, lastUpdated: stamp() } : p,
@@ -370,67 +625,240 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         lastSynced: stamp(),
       }));
     },
-    [stamp],
-  );
-
-  const updateMedia = useCallback(
-    (id: string, patch: Partial<MediaAsset>) => {
-      setState((prev) => ({
-        ...prev,
-        media: prev.media.map((m) => (m.id === id ? { ...m, ...patch } : m)),
-        lastSynced: stamp(),
-      }));
-    },
-    [stamp],
+    [mutateState, stamp],
   );
 
   const addInquiry = useCallback(
-    (entry: Omit<ContactInquiry, 'id' | 'createdAt' | 'status'>) => {
-      const id = `inq-${Date.now()}`;
-      setState((prev) => ({
-        ...prev,
-        inquiries: [
-          {
-            ...entry,
-            id,
-            createdAt: stamp(),
-            status: 'New',
-          },
-          ...prev.inquiries,
-        ],
-        lastSynced: stamp(),
-      }));
+    async (entry: Omit<ContactInquiry, 'id' | 'createdAt' | 'status'>) => {
+      const res = await fetch('/api/inquiries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(entry),
+      });
+      if (!res.ok) {
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(err.error ?? 'Failed to submit inquiry.');
+      }
+      const data = (await res.json()) as { inquiry: ContactInquiry };
+      if (isAdminAuthenticated && data.inquiry) {
+        setState((prev) => ({
+          ...prev,
+          inquiries: [data.inquiry, ...prev.inquiries],
+        }));
+      }
     },
-    [stamp],
+    [isAdminAuthenticated],
   );
 
   const updateInquiryStatus = useCallback(
     (id: string, status: ContactInquiry['status']) => {
-      setState((prev) => ({
+      mutateState((prev) => ({
         ...prev,
         inquiries: prev.inquiries.map((inq) =>
           inq.id === id ? { ...inq, status } : inq,
         ),
       }));
     },
+    [mutateState],
+  );
+
+  const deleteInquiry = useCallback(
+    (id: string) => {
+      mutateState((prev) => ({
+        ...prev,
+        inquiries: prev.inquiries.filter((inq) => inq.id !== id),
+      }));
+    },
+    [mutateState],
+  );
+
+  // Centralized Media Library CRUD (authenticated server endpoints)
+  const uploadMediaAsset = useCallback(
+    async (payload: UploadMediaPayload) => {
+      try {
+        const res = await authFetch('/api/admin/media', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          asset?: MediaAsset;
+          assets?: MediaAsset[];
+          slots?: MediaSlot[];
+          error?: string;
+        };
+        if (!res.ok) {
+          return { ok: false, error: data.error ?? 'Upload failed.' };
+        }
+        setState((prev) => ({
+          ...prev,
+          media: data.assets ?? prev.media,
+          mediaSlots: data.slots ?? prev.mediaSlots,
+          lastSynced: stamp(),
+        }));
+        return { ok: true, asset: data.asset };
+      } catch (err) {
+        return {
+          ok: false,
+          error: err instanceof Error ? err.message : 'Upload failed.',
+        };
+      }
+    },
+    [stamp],
+  );
+
+  const replaceMediaAsset = useCallback(
+    async (assetId: string, payload: UploadMediaPayload) => {
+      try {
+        const res = await authFetch(`/api/admin/media/${encodeURIComponent(assetId)}/replace`, {
+          method: 'PUT',
+          body: JSON.stringify(payload),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          asset?: MediaAsset;
+          assets?: MediaAsset[];
+          slots?: MediaSlot[];
+          error?: string;
+        };
+        if (!res.ok) {
+          return { ok: false, error: data.error ?? 'Replacement failed. Original image preserved.' };
+        }
+        setState((prev) => ({
+          ...prev,
+          media: data.assets ?? prev.media,
+          mediaSlots: data.slots ?? prev.mediaSlots,
+          lastSynced: stamp(),
+        }));
+        return { ok: true, asset: data.asset };
+      } catch (err) {
+        return {
+          ok: false,
+          error: err instanceof Error ? err.message : 'Replacement failed.',
+        };
+      }
+    },
+    [stamp],
+  );
+
+  const updateMediaMetadata = useCallback(
+    async (assetId: string, patch: { name?: string; alt?: string; category?: string }) => {
+      try {
+        const res = await authFetch(`/api/admin/media/${encodeURIComponent(assetId)}`, {
+          method: 'PATCH',
+          body: JSON.stringify(patch),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          assets?: MediaAsset[];
+          slots?: MediaSlot[];
+          error?: string;
+        };
+        if (!res.ok) return { ok: false, error: data.error ?? 'Update failed.' };
+        setState((prev) => ({
+          ...prev,
+          media: data.assets ?? prev.media,
+          mediaSlots: data.slots ?? prev.mediaSlots,
+        }));
+        return { ok: true };
+      } catch (err) {
+        return {
+          ok: false,
+          error: err instanceof Error ? err.message : 'Update failed.',
+        };
+      }
+    },
     [],
   );
 
-  const deleteInquiry = useCallback((id: string) => {
-    setState((prev) => ({
-      ...prev,
-      inquiries: prev.inquiries.filter((inq) => inq.id !== id),
-    }));
-  }, []);
+  const deleteMediaAsset = useCallback(
+    async (assetId: string, force = false) => {
+      try {
+        const url = `/api/admin/media/${encodeURIComponent(assetId)}${force ? '?force=true' : ''}`;
+        const res = await authFetch(url, { method: 'DELETE' });
+        const data = (await res.json().catch(() => ({}))) as {
+          assets?: MediaAsset[];
+          slots?: MediaSlot[];
+          error?: string;
+          usedIn?: string[];
+        };
+        if (!res.ok) {
+          return {
+            ok: false,
+            error: data.error ?? 'Delete failed.',
+            usedIn: data.usedIn,
+          };
+        }
+        setState((prev) => ({
+          ...prev,
+          media: data.assets ?? prev.media,
+          mediaSlots: data.slots ?? prev.mediaSlots,
+          projects: prev.projects.map((p) => ({
+            ...p,
+            coverAssetId: p.coverAssetId === assetId ? null : p.coverAssetId,
+            galleryAssetIds: (p.galleryAssetIds ?? []).filter((g) => g !== assetId),
+          })),
+          announcements: prev.announcements.map((a) => ({
+            ...a,
+            coverAssetId: a.coverAssetId === assetId ? null : a.coverAssetId,
+          })),
+          seo: {
+            ...prev.seo,
+            ogImageAssetId:
+              prev.seo.ogImageAssetId === assetId ? null : prev.seo.ogImageAssetId,
+          },
+          lastSynced: stamp(),
+        }));
+        return { ok: true };
+      } catch (err) {
+        return {
+          ok: false,
+          error: err instanceof Error ? err.message : 'Delete failed.',
+        };
+      }
+    },
+    [stamp],
+  );
+
+  const assignMediaSlot = useCallback(
+    async (slotKey: MediaSlotKey, assetId: string | null) => {
+      try {
+        const res = await authFetch(
+          `/api/admin/media-slots/${encodeURIComponent(slotKey)}`,
+          {
+            method: 'PUT',
+            body: JSON.stringify({ assetId }),
+          },
+        );
+        const data = (await res.json().catch(() => ({}))) as {
+          assets?: MediaAsset[];
+          slots?: MediaSlot[];
+          error?: string;
+        };
+        if (!res.ok) return { ok: false, error: data.error ?? 'Failed to assign image.' };
+        setState((prev) => ({
+          ...prev,
+          media: data.assets ?? prev.media,
+          mediaSlots: data.slots ?? prev.mediaSlots,
+          lastSynced: stamp(),
+        }));
+        return { ok: true };
+      } catch (err) {
+        return {
+          ok: false,
+          error: err instanceof Error ? err.message : 'Failed to assign image.',
+        };
+      }
+    },
+    [stamp],
+  );
 
   const resetAllData = useCallback(() => {
-    setState(INITIAL_STUDIO_STATE);
-    try {
-      window.localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // Ignore
-    }
-  }, []);
+    mutateState((prev) => ({
+      ...INITIAL_STUDIO_STATE,
+      media: prev.media,
+      mediaSlots: prev.mediaSlots,
+      lastSynced: stamp(),
+    }));
+  }, [mutateState, stamp]);
 
   const importStateJson = useCallback(
     (jsonText: string): { ok: boolean; error?: string } => {
@@ -439,12 +867,14 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         if (!parsed || typeof parsed !== 'object') {
           return { ok: false, error: 'Root payload must be a JSON object.' };
         }
-        setState((prev) => ({
+        mutateState((prev) => ({
           ...prev,
           ...parsed,
           hero: { ...prev.hero, ...(parsed.hero ?? {}) },
           seo: { ...prev.seo, ...(parsed.seo ?? {}) },
           appearance: { ...prev.appearance, ...(parsed.appearance ?? {}) },
+          media: prev.media,
+          mediaSlots: prev.mediaSlots,
           lastSynced: stamp(),
         }));
         return { ok: true };
@@ -455,7 +885,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         };
       }
     },
-    [stamp],
+    [mutateState, stamp],
   );
 
   const value = useMemo<StudioContextValue>(
@@ -463,8 +893,23 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       state,
       route,
       isDark,
+      isLoading,
+      syncError,
+      isSaving,
+      authUser,
+      adminProfile,
+      authReady,
+      authError,
+      isAdminAuthenticated,
       navigate,
       toggleTheme,
+      signInAdmin,
+      signOutAdmin,
+      refreshPublicData,
+      refreshAdminData,
+      resolveAsset,
+      resolveAssetUrl,
+      resolveSlot,
       updateHero,
       updateSeo,
       updateAppearance,
@@ -476,10 +921,14 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       deleteProject,
       updateTool,
       updatePage,
-      updateMedia,
       addInquiry,
       updateInquiryStatus,
       deleteInquiry,
+      uploadMediaAsset,
+      replaceMediaAsset,
+      updateMediaMetadata,
+      deleteMediaAsset,
+      assignMediaSlot,
       resetAllData,
       importStateJson,
     }),
@@ -487,8 +936,23 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       state,
       route,
       isDark,
+      isLoading,
+      syncError,
+      isSaving,
+      authUser,
+      adminProfile,
+      authReady,
+      authError,
+      isAdminAuthenticated,
       navigate,
       toggleTheme,
+      signInAdmin,
+      signOutAdmin,
+      refreshPublicData,
+      refreshAdminData,
+      resolveAsset,
+      resolveAssetUrl,
+      resolveSlot,
       updateHero,
       updateSeo,
       updateAppearance,
@@ -500,10 +964,14 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       deleteProject,
       updateTool,
       updatePage,
-      updateMedia,
       addInquiry,
       updateInquiryStatus,
       deleteInquiry,
+      uploadMediaAsset,
+      replaceMediaAsset,
+      updateMediaMetadata,
+      deleteMediaAsset,
+      assignMediaSlot,
       resetAllData,
       importStateJson,
     ],

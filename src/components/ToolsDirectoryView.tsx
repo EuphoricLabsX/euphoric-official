@@ -5,6 +5,7 @@ import type { ToolCategory, ToolItem } from '../types/studio';
 import { ContactModal } from './Modals';
 import { PublicFooter } from './PublicFooter';
 import { PublicHeader } from './PublicHeader';
+import { StudioImage } from './StudioImage';
 import { SpectrumContrastLab } from './tools/SpectrumContrastLab';
 import { StructuredDataFormatter } from './tools/StructuredDataFormatter';
 import { SurfaceBlurComposer } from './tools/SurfaceBlurComposer';
@@ -20,10 +21,11 @@ const CATEGORIES: { id: ToolCategory; label: string }[] = [
 ];
 
 export function ToolsDirectoryView() {
-  const { state, route, navigate, addInquiry } = useStudio();
+  const { state, route, navigate, addInquiry, resolveSlot } = useStudio();
   const [search, setSearch] = useState('');
   const [activeFilter, setActiveFilter] = useState<ToolCategory>('all');
   const [contactOpen, setContactOpen] = useState(false);
+  const toolsBanner = resolveSlot('tools.banner');
 
   const selectedTool: ToolItem | null =
     route.view === 'tool-detail'
@@ -87,6 +89,20 @@ export function ToolsDirectoryView() {
                   {selectedTool.detailDescription}
                 </p>
               </div>
+              {selectedTool.thumbnailSlotKey && (() => {
+                const thumb = resolveSlot(selectedTool.thumbnailSlotKey);
+                if (!thumb.url) return null;
+                return (
+                  <div className="rounded-xl overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant aspect-[21/6] max-h-48 w-full bg-[#0E0E11]">
+                    <StudioImage
+                      src={thumb.url}
+                      alt={thumb.asset?.alt || `${selectedTool.name} illustration`}
+                      className="w-full h-full object-cover"
+                      fallbackLabel={selectedTool.name}
+                    />
+                  </div>
+                );
+              })()}
             </section>
 
             <section className="animate-studio-enter">
@@ -123,22 +139,34 @@ export function ToolsDirectoryView() {
         ) : (
           <>
             {/* Editorial Directory Header */}
-            <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end pb-8 border-b border-light-outline-variant dark:border-dark-outline-variant">
-              <div className="lg:col-span-8 flex flex-col gap-3">
-                <span className="font-label text-[12px] uppercase tracking-[0.08em] font-semibold studio-accent-text">
-                  EUPHORIC · Tools &amp; Utilities
-                </span>
-                <h1 className="font-display font-semibold text-[34px] sm:text-[44px] lg:text-[52px] leading-[1.08] tracking-[-0.025em] text-light-on-surface dark:text-dark-on-surface text-balance">
-                  Browser-native{' '}
-                  <span className="font-editorial italic font-normal text-light-on-surface dark:text-electric">
-                    instruments
-                  </span>{' '}
-                  for daily craft.
-                </h1>
+            <section className="flex flex-col gap-8 pb-8 border-b border-light-outline-variant dark:border-dark-outline-variant">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+                <div className="lg:col-span-8 flex flex-col gap-3">
+                  <span className="font-label text-[12px] uppercase tracking-[0.08em] font-semibold studio-accent-text">
+                    EUPHORIC · Tools &amp; Utilities
+                  </span>
+                  <h1 className="font-display font-semibold text-[34px] sm:text-[44px] lg:text-[52px] leading-[1.08] tracking-[-0.025em] text-light-on-surface dark:text-dark-on-surface text-balance">
+                    Browser-native{' '}
+                    <span className="font-editorial italic font-normal text-light-on-surface dark:text-electric">
+                      instruments
+                    </span>{' '}
+                    for daily craft.
+                  </h1>
+                </div>
+                <p className="lg:col-span-4 font-body text-[15px] leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">
+                  Focused utilities running locally in your browser with zero tracking and immediate output.
+                </p>
               </div>
-              <p className="lg:col-span-4 font-body text-[15px] leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">
-                Focused utilities running locally in your browser with zero tracking and immediate output.
-              </p>
+              {toolsBanner.url && (
+                <div className="rounded-xl overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant aspect-[21/6] max-h-56 w-full bg-[#0E0E11]">
+                  <StudioImage
+                    src={toolsBanner.url}
+                    alt={toolsBanner.asset?.alt || 'EUPHORIC tools and utilities visual banner'}
+                    className="w-full h-full object-cover"
+                    fallbackLabel="Tools Banner"
+                  />
+                </div>
+              )}
             </section>
 
             {/* Search & Filter Controls */}
@@ -190,43 +218,60 @@ export function ToolsDirectoryView() {
             {/* Editorial Tool Directory Rows */}
             {filteredTools.length > 0 ? (
               <section className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant border-y border-light-outline-variant dark:border-dark-outline-variant">
-                {filteredTools.map((tool, idx) => (
-                  <article
-                    key={tool.id}
-                    onClick={() => navigate({ view: 'tool-detail', slug: tool.slug })}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        navigate({ view: 'tool-detail', slug: tool.slug });
-                      }
-                    }}
-                    role="button"
-                    tabIndex={0}
-                    className="group py-7 sm:py-8 px-3 sm:px-4 grid grid-cols-1 md:grid-cols-12 gap-4 items-center hover:bg-light-surface-container-low/70 dark:hover:bg-dark-surface-container-low/70 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-electric"
-                  >
-                    <span
-                      className={`md:col-span-2 font-label text-[12px] uppercase tracking-[0.08em] font-semibold ${
-                        idx === 0 && activeFilter === 'all' && !search
-                          ? 'studio-accent-text'
-                          : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
-                      }`}
+                {filteredTools.map((tool, idx) => {
+                  const thumb = tool.thumbnailSlotKey
+                    ? resolveSlot(tool.thumbnailSlotKey)
+                    : null;
+                  return (
+                    <article
+                      key={tool.id}
+                      onClick={() => navigate({ view: 'tool-detail', slug: tool.slug })}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          navigate({ view: 'tool-detail', slug: tool.slug });
+                        }
+                      }}
+                      role="button"
+                      tabIndex={0}
+                      className="group py-7 sm:py-8 px-3 sm:px-4 grid grid-cols-1 md:grid-cols-12 gap-4 items-center hover:bg-light-surface-container-low/70 dark:hover:bg-dark-surface-container-low/70 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-electric"
                     >
-                      {tool.categoryLabel}
-                    </span>
-                    <h2 className="md:col-span-3 font-headline font-semibold text-[21px] sm:text-[22px] leading-snug text-light-on-surface dark:text-dark-on-surface">
-                      {tool.name}
-                    </h2>
-                    <p className="md:col-span-5 font-body text-[15px] leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      {tool.shortDescription}
-                    </p>
-                    <div className="md:col-span-2 flex md:justify-end">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant px-4 py-1.5 font-label text-[12px] font-semibold text-light-on-surface dark:text-dark-on-surface group-hover:bg-electric group-hover:text-on-electric group-hover:border-electric transition-colors duration-150 whitespace-nowrap">
-                        <span>Open Tool</span>
-                        <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={2} />
-                      </span>
-                    </div>
-                  </article>
-                ))}
+                      <div className="md:col-span-2 flex items-center gap-3">
+                        {thumb?.url && (
+                          <div className="w-14 aspect-[4/3] rounded-lg overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant shrink-0 bg-[#0E0E11]">
+                            <StudioImage
+                              src={thumb.url}
+                              alt={thumb.asset?.alt || `${tool.name} thumbnail`}
+                              className="w-full h-full object-cover"
+                              fallbackLabel={tool.name}
+                            />
+                          </div>
+                        )}
+                        <span
+                          className={`font-label text-[12px] uppercase tracking-[0.08em] font-semibold ${
+                            idx === 0 && activeFilter === 'all' && !search
+                              ? 'studio-accent-text'
+                              : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                          }`}
+                        >
+                          {tool.categoryLabel}
+                        </span>
+                      </div>
+                      <h2 className="md:col-span-3 font-headline font-semibold text-[21px] sm:text-[22px] leading-snug text-light-on-surface dark:text-dark-on-surface">
+                        {tool.name}
+                      </h2>
+                      <p className="md:col-span-5 font-body text-[15px] leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {tool.shortDescription}
+                      </p>
+                      <div className="md:col-span-2 flex md:justify-end">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant px-4 py-1.5 font-label text-[12px] font-semibold text-light-on-surface dark:text-dark-on-surface group-hover:bg-electric group-hover:text-on-electric group-hover:border-electric transition-colors duration-150 whitespace-nowrap">
+                          <span>Open Tool</span>
+                          <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={2} />
+                        </span>
+                      </div>
+                    </article>
+                  );
+                })}
               </section>
             ) : (
               /* Empty Search State */

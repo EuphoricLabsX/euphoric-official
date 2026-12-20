@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowRight, ArrowUpRight, CheckCircle2, X } from 'lucide-react';
 import type { AnnouncementItem, ProjectItem, ToolItem } from '../types/studio';
+import { useStudio } from '../context/StudioContext';
 import type { LegalDocKey } from './PublicFooter';
 import { StudioImage } from './StudioImage';
 
@@ -85,6 +86,11 @@ export function ProjectDetailModal({
   onClose: () => void;
   onOpenTool: (slug: ToolItem['slug']) => void;
 }) {
+  const { resolveAssetUrl } = useStudio();
+  const coverUrl = project
+    ? resolveAssetUrl(project.coverAssetId, project.imageUrl)
+    : '';
+
   return (
     <ModalShell
       open={Boolean(project)}
@@ -97,7 +103,7 @@ export function ProjectDetailModal({
         <div className="flex flex-col gap-6">
           <div className="overflow-hidden rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-dark-surface-container-lowest">
             <StudioImage
-              src={project.imageUrl}
+              src={coverUrl}
               alt={project.imageAlt}
               className="w-full aspect-video object-cover"
               fallbackLabel={project.title}
@@ -184,6 +190,11 @@ export function AnnouncementModal({
   announcement: AnnouncementItem | null;
   onClose: () => void;
 }) {
+  const { resolveAssetUrl } = useStudio();
+  const coverUrl = announcement?.coverAssetId
+    ? resolveAssetUrl(announcement.coverAssetId)
+    : '';
+
   return (
     <ModalShell
       open={Boolean(announcement)}
@@ -196,6 +207,15 @@ export function AnnouncementModal({
     >
       {announcement && (
         <div className="flex flex-col gap-5">
+          {coverUrl && (
+            <div className="overflow-hidden rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-dark-surface-container-lowest">
+              <StudioImage
+                src={coverUrl}
+                alt={announcement.title}
+                className="w-full aspect-video object-cover"
+              />
+            </div>
+          )}
           <p className="font-body text-[17px] leading-relaxed text-light-on-surface dark:text-dark-on-surface">
             {announcement.summary}
           </p>
@@ -236,32 +256,43 @@ export function ContactModal({
     email: string;
     topic: string;
     message: string;
-  }) => void;
+  }) => Promise<void> | void;
 }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [topic, setTopic] = useState('Custom Web Application');
   const [message, setMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleClose = () => {
     setSubmitted(false);
+    setError(null);
     onClose();
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !email.trim() || !message.trim()) return;
-    onSubmit({
-      name: name.trim(),
-      email: email.trim(),
-      topic,
-      message: message.trim(),
-    });
-    setName('');
-    setEmail('');
-    setMessage('');
-    setSubmitted(true);
+    setSending(true);
+    setError(null);
+    try {
+      await onSubmit({
+        name: name.trim(),
+        email: email.trim(),
+        topic,
+        message: message.trim(),
+      });
+      setName('');
+      setEmail('');
+      setMessage('');
+      setSubmitted(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to send message.');
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -278,7 +309,7 @@ export function ContactModal({
             <CheckCircle2 className="w-6 h-6" />
           </div>
           <p className="font-body text-[15px] leading-relaxed text-light-on-surface dark:text-dark-on-surface">
-            Your note has been logged in the local studio inbox. You can inspect or review submitted inquiries inside <span className="font-mono text-xs">/build-admin → Announcements &amp; Inbox</span>.
+            Your note has been saved securely to the studio database. Administrators can review it inside <span className="font-mono text-xs">/build-admin → Announcements &amp; Inbox</span>.
           </p>
           <button
             type="button"
@@ -354,6 +385,10 @@ export function ContactModal({
             />
           </label>
 
+          {error && (
+            <p className="text-[13px] studio-warning-text">{error}</p>
+          )}
+
           <div className="pt-2 flex items-center justify-end gap-3">
             <button
               type="button"
@@ -364,9 +399,10 @@ export function ContactModal({
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-electric text-on-electric font-label text-[14px] font-semibold hover:opacity-95 transition-opacity cursor-pointer"
+              disabled={sending}
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-electric text-on-electric font-label text-[14px] font-semibold hover:opacity-95 transition-opacity cursor-pointer disabled:opacity-50"
             >
-              <span>Send message</span>
+              <span>{sending ? 'Sending...' : 'Send message'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -382,7 +418,7 @@ const LEGAL_CONTENT: Record<LegalDocKey, { title: string; updated: string; parag
     updated: 'Last updated December 20, 2026',
     paragraphs: [
       'EUPHORIC browser utilities execute entirely client-side inside your browser tab. SVG markup, JSON/YAML payloads, color scales, and typography configurations are never transmitted to an external server.',
-      'Studio edits made inside /build-admin and contact inquiries submitted through this application are stored locally in your browser via localStorage so your changes persist across reloads.',
+      'Studio media assets and content managed inside /build-admin are stored securely in PostgreSQL and served via validated read-only routes.',
       'We do not run behavioral tracking pixels, advertising cookies, or third-party session recorders.',
     ],
   },

@@ -1,15 +1,19 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import {
   Activity,
+  AlertCircle,
   ArrowLeft,
   Box,
-  Check,
   CheckCircle2,
-  Copy,
   Download,
   FileText,
+  Image as ImageIcon,
   Images,
+  Layers,
   LayoutDashboard,
+  Loader2,
+  Lock,
+  LogOut,
   Megaphone,
   Menu,
   Moon,
@@ -24,28 +28,39 @@ import {
   X,
 } from 'lucide-react';
 import { useStudio } from '../context/StudioContext';
-import { STUDIO_IMAGES } from '../data/initialState';
+import { formatBytes } from '../lib/mediaValidation';
 import type {
   AdminSection,
   AnnouncementStatus,
+  MediaCategory,
   ProjectStatus,
 } from '../types/studio';
+import { MediaLibraryPanel } from './media/MediaLibraryPanel';
+import { MediaPickerModal } from './media/MediaPickerModal';
+import { PageMediaManagerPanel } from './media/PageMediaManagerPanel';
 import { ModalShell } from './Modals';
 import { StudioImage } from './StudioImage';
 import { StudioLogo } from './StudioLogo';
 
 const NAV_ITEMS: { id: AdminSection; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'media', label: 'Media Library', icon: Images },
+  { id: 'page-media', label: 'Page Media', icon: Layers },
   { id: 'pages', label: 'Content & Pages', icon: FileText },
   { id: 'tools', label: 'Tools', icon: Wrench },
   { id: 'projects', label: 'Projects', icon: Box },
-  { id: 'media', label: 'Media Library', icon: Images },
   { id: 'announcements', label: 'Announcements', icon: Megaphone },
   { id: 'seo', label: 'SEO', icon: SearchCheck },
   { id: 'appearance', label: 'Appearance', icon: Palette },
   { id: 'health', label: 'System Health', icon: Activity },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
+
+type PickerTarget =
+  | { kind: 'project'; id: string; title: string; selectedAssetId?: string | null }
+  | { kind: 'new-project' }
+  | { kind: 'announcement'; id: string; title: string; selectedAssetId?: string | null }
+  | { kind: 'seo-og' };
 
 export function AdminView() {
   const {
@@ -54,6 +69,16 @@ export function AdminView() {
     isDark,
     toggleTheme,
     navigate,
+    authReady,
+    authUser,
+    adminProfile,
+    authError,
+    isAdminAuthenticated,
+    isSaving,
+    syncError,
+    signInAdmin,
+    signOutAdmin,
+    resolveAssetUrl,
     updateHero,
     updateSeo,
     updateAppearance,
@@ -65,7 +90,6 @@ export function AdminView() {
     deleteProject,
     updateTool,
     updatePage,
-    updateMedia,
     updateInquiryStatus,
     deleteInquiry,
     resetAllData,
@@ -80,9 +104,10 @@ export function AdminView() {
   const [newProjOpen, setNewProjOpen] = useState(false);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [dismissedSyncErr, setDismissedSyncErr] = useState<string | null>(null);
   const [importText, setImportText] = useState('');
   const [importError, setImportError] = useState<string | null>(null);
+  const [pickerTarget, setPickerTarget] = useState<PickerTarget | null>(null);
 
   // New Announcement form state
   const [annTitle, setAnnTitle] = useState('');
@@ -97,10 +122,11 @@ export function AdminView() {
   const [projStatus, setProjStatus] = useState<ProjectStatus>('In Development');
   const [projSummary, setProjSummary] = useState('');
   const [projDescription, setProjDescription] = useState('');
+  const [projCoverAssetId, setProjCoverAssetId] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
     setToast(msg);
-    window.setTimeout(() => setToast(null), 2400);
+    window.setTimeout(() => setToast(null), 2600);
   };
 
   const setSection = (sec: AdminSection) => {
@@ -119,13 +145,21 @@ export function AdminView() {
     (i) => i.status === 'New',
   ).length;
 
-  const storageBytes = useMemo(() => {
-    try {
-      return new Blob([JSON.stringify(state)]).size;
-    } catch {
-      return 0;
-    }
-  }, [state]);
+  const mediaStats = useMemo(() => {
+    const totalBytes = state.media.reduce(
+      (sum, a) => sum + (Number.isFinite(a.fileSize) ? a.fileSize : 0),
+      0,
+    );
+    const assignedSlots = state.mediaSlots.filter((s) => Boolean(s.assetId)).length;
+    const dbAssets = state.media.filter((a) => a.storageType === 'database').length;
+    return {
+      totalBytes,
+      assetCount: state.media.length,
+      dbAssets,
+      assignedSlots,
+      totalSlots: state.mediaSlots.length,
+    };
+  }, [state.media, state.mediaSlots]);
 
   const handleCreateAnnouncement = (e: FormEvent) => {
     e.preventDefault();
@@ -139,6 +173,7 @@ export function AdminView() {
       summary: annSummary.trim(),
       body: annBody.trim() || annSummary.trim(),
       status: annStatus,
+      coverAssetId: null,
     });
     setAnnTitle('');
     setAnnSummary('');
@@ -150,6 +185,11 @@ export function AdminView() {
   const handleCreateProject = (e: FormEvent) => {
     e.preventDefault();
     if (!projTitle.trim() || !projSummary.trim()) return;
+    const chosenAssetId =
+      projCoverAssetId ||
+      state.media.find((m) => m.category === 'projects')?.id ||
+      state.media[0]?.id ||
+      null;
     addProject({
       title: projTitle.trim(),
       discipline: projDiscipline.trim() || 'Software',
@@ -157,7 +197,8 @@ export function AdminView() {
       year: String(new Date().getFullYear()),
       summary: projSummary.trim(),
       description: projDescription.trim() || projSummary.trim(),
-      imageUrl: STUDIO_IMAGES.projectMonolith,
+      imageUrl: chosenAssetId ? resolveAssetUrl(chosenAssetId) : '',
+      coverAssetId: chosenAssetId,
       imageAlt: `${projTitle.trim()} studio study`,
       highlights: ['Managed live via /build-admin Console'],
       stack: ['TypeScript', 'React', 'Tailwind CSS'],
@@ -165,14 +206,9 @@ export function AdminView() {
     setProjTitle('');
     setProjSummary('');
     setProjDescription('');
+    setProjCoverAssetId(null);
     setNewProjOpen(false);
     showToast('Project added to Selected Works.');
-  };
-
-  const handleCopyPath = (id: string, value: string) => {
-    navigator.clipboard?.writeText(value).catch(() => {});
-    setCopiedId(id);
-    window.setTimeout(() => setCopiedId(null), 1600);
   };
 
   const handleExportState = () => {
@@ -199,6 +235,164 @@ export function AdminView() {
     setImportText('');
     showToast('Studio state imported successfully.');
   };
+
+  // Loading auth state
+  if (!authReady) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface p-6">
+        <div className="flex items-center gap-3 font-label text-[14px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <Loader2 className="w-5 h-5 animate-spin" />
+          <span>Verifying studio access...</span>
+        </div>
+      </div>
+    );
+  }
+
+  // Protected Admin Sign-In Gate
+  if (!isAdminAuthenticated) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface p-6 relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(200,245,38,0.12),transparent_42%),radial-gradient(circle_at_85%_80%,rgba(120,130,255,0.1),transparent_45%)]"
+        />
+        <div className="relative z-10 w-full max-w-md rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low/85 dark:bg-dark-surface-container-low/85 backdrop-blur-xl p-8 flex flex-col gap-6 shadow-2xl">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <StudioLogo size={22} />
+              <div className="flex flex-col">
+                <span className="font-display text-[17px] font-bold tracking-tight leading-none">
+                  EUPHORIC
+                </span>
+                <span className="font-mono text-[11px] studio-accent-text mt-1 leading-none">
+                  /build-admin
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label="Toggle theme"
+              className="w-9 h-9 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center cursor-pointer"
+            >
+              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <div className="inline-flex items-center gap-1.5 font-label text-[11px] uppercase tracking-[0.08em] font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <Lock className="w-3.5 h-3.5" />
+              <span>Private Console</span>
+            </div>
+            <h1 className="font-headline font-semibold text-[26px] leading-tight">
+              Administrator Sign In
+            </h1>
+            <p className="font-body text-[14px] leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Sign in with Google to manage EUPHORIC pages, global media assets, and live site content.
+            </p>
+          </div>
+
+          {authError && (
+            <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 flex items-start gap-2.5 text-[13px] font-body studio-warning-text">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{authError}</span>
+            </div>
+          )}
+
+          <div className="flex flex-col gap-3">
+            {!authUser ? (
+              <button
+                type="button"
+                onClick={signInAdmin}
+                className="w-full rounded-full bg-electric text-on-electric px-5 py-3 font-label text-[14px] font-semibold hover:opacity-95 transition-opacity cursor-pointer"
+              >
+                Sign in with Google
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={signOutAdmin}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-5 py-3 font-label text-[14px] font-semibold cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Sign out ({authUser.email})</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => navigate({ view: 'home' })}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-full border border-light-outline-variant dark:border-dark-outline-variant px-5 py-2.5 font-label text-[13px] font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-electric transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back to Public Site</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const pickerConfig: {
+    title: string;
+    selectedAssetId?: string | null;
+    defaultCategory: Exclude<MediaCategory, 'all'>;
+    recommendedAspect?: string;
+    onSelect: (assetId: string) => void;
+  } | null = (() => {
+    if (!pickerTarget) return null;
+    if (pickerTarget.kind === 'project') {
+      return {
+        title: `Cover Image · ${pickerTarget.title}`,
+        selectedAssetId: pickerTarget.selectedAssetId,
+        defaultCategory: 'projects',
+        recommendedAspect: '16:9',
+        onSelect: (assetId) => {
+          updateProject(pickerTarget.id, {
+            coverAssetId: assetId,
+            imageUrl: resolveAssetUrl(assetId),
+          });
+          showToast('Project cover image updated.');
+        },
+      };
+    }
+    if (pickerTarget.kind === 'new-project') {
+      return {
+        title: 'Choose Cover Image for New Project',
+        selectedAssetId: projCoverAssetId,
+        defaultCategory: 'projects',
+        recommendedAspect: '16:9',
+        onSelect: (assetId) => setProjCoverAssetId(assetId),
+      };
+    }
+    if (pickerTarget.kind === 'announcement') {
+      return {
+        title: `Cover Image · ${pickerTarget.title}`,
+        selectedAssetId: pickerTarget.selectedAssetId,
+        defaultCategory: 'updates',
+        recommendedAspect: '16:9',
+        onSelect: (assetId) => {
+          updateAnnouncement(pickerTarget.id, { coverAssetId: assetId });
+          showToast('Announcement image updated.');
+        },
+      };
+    }
+    return {
+      title: 'Social Share (OG) Preview Image',
+      selectedAssetId: state.seo.ogImageAssetId,
+      defaultCategory: 'hero',
+      recommendedAspect: '16:9',
+      onSelect: (assetId) => {
+        updateSeo({
+          ogImageAssetId: assetId,
+          ogImage: resolveAssetUrl(assetId),
+        });
+        showToast('Social share image updated.');
+      },
+    };
+  })();
+
+  const visibleSyncError = syncError && syncError !== dismissedSyncErr ? syncError : null;
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface">
@@ -279,6 +473,13 @@ export function AdminView() {
         <div
           className={`${mobileMenuOpen ? 'flex' : 'hidden'} lg:flex flex-col gap-4 pt-4 border-t border-light-outline-variant dark:border-dark-outline-variant`}
         >
+          {isSaving && (
+            <div className="inline-flex items-center gap-2 font-mono text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <span>Saving changes...</span>
+            </div>
+          )}
+
           <button
             type="button"
             onClick={() => navigate({ view: 'home' })}
@@ -289,28 +490,56 @@ export function AdminView() {
           </button>
 
           <div className="flex items-center justify-between gap-2">
-            <div className="flex flex-col">
-              <span className="font-title text-[14px] font-semibold leading-tight">
-                Administrator
+            <div className="flex flex-col min-w-0">
+              <span className="font-title text-[13px] font-semibold leading-tight truncate">
+                {adminProfile?.displayName || 'Administrator'}
               </span>
-              <span className="font-body text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Internal Console
+              <span className="font-body text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                {adminProfile?.email || authUser?.email || 'Internal Console'}
               </span>
             </div>
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label="Toggle admin theme"
-              className="hidden lg:inline-flex w-9 h-9 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant items-center justify-center hover:border-light-on-surface dark:hover:border-electric transition-colors cursor-pointer"
-            >
-              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label="Toggle admin theme"
+                className="hidden lg:inline-flex w-8 h-8 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant items-center justify-center hover:border-light-on-surface dark:hover:border-electric transition-colors cursor-pointer"
+              >
+                {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+              </button>
+              <button
+                type="button"
+                onClick={signOutAdmin}
+                aria-label="Sign out"
+                title="Sign out"
+                className="inline-flex w-8 h-8 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant items-center justify-center hover:border-light-on-surface dark:hover:border-electric transition-colors cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
         </div>
       </aside>
 
       {/* Operational Workspace */}
       <main className="flex-1 p-5 sm:p-8 flex flex-col gap-8 min-w-0">
+        {visibleSyncError && (
+          <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 flex items-center justify-between gap-3 text-[13px] font-label font-semibold studio-warning-text">
+            <span className="flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              {visibleSyncError}
+            </span>
+            <button
+              type="button"
+              onClick={() => setDismissedSyncErr(syncError)}
+              aria-label="Dismiss error"
+              className="cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
         {toast && (
           <div className="rounded-lg border border-success/35 bg-success/10 px-4 py-2.5 flex items-center justify-between gap-3 text-[13px] font-label font-semibold studio-success-text animate-studio-enter">
             <span className="flex items-center gap-2">
@@ -337,34 +566,45 @@ export function AdminView() {
                   Platform Overview
                 </h1>
                 <p className="font-body text-[15px] text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
-                  Content publishing, utility inventory, and system status.
+                  Global media library, content publishing, and utility inventory.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setNewAnnOpen(true)}
-                className="self-start sm:self-auto inline-flex items-center gap-2 rounded-full bg-electric text-on-electric px-5 py-2.5 font-label text-[14px] font-semibold shrink-0 cursor-pointer hover:opacity-95 transition-opacity whitespace-nowrap"
-              >
-                <Plus className="w-4 h-4" strokeWidth={2.2} />
-                <span>New Announcement</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setSection('media')}
+                  className="inline-flex items-center gap-2 rounded-full border border-light-outline-variant dark:border-dark-outline-variant px-4 py-2.5 font-label text-[13px] font-semibold hover:border-light-on-surface dark:hover:border-electric transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Images className="w-4 h-4" />
+                  <span>Media Library</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNewAnnOpen(true)}
+                  className="inline-flex items-center gap-2 rounded-full bg-electric text-on-electric px-5 py-2.5 font-label text-[14px] font-semibold shrink-0 cursor-pointer hover:opacity-95 transition-opacity whitespace-nowrap"
+                >
+                  <Plus className="w-4 h-4" strokeWidth={2.2} />
+                  <span>New Announcement</span>
+                </button>
+              </div>
             </header>
 
             {/* Operational Status Strip */}
             <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
               <article className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-6 flex flex-col gap-1.5">
                 <span className="font-label text-[12px] font-semibold tracking-[0.04em] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  System Health
+                  Media Library
                 </span>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-headline text-[22px] font-semibold studio-success-text">
-                    Operational
-                  </span>
-                  <CheckCircle2 className="w-5 h-5 studio-success-text shrink-0" />
-                </div>
-                <span className="font-body text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Local store &amp; routes ready
+                <span className="font-headline text-[28px] font-semibold tabular-nums leading-tight">
+                  {mediaStats.assetCount}
                 </span>
+                <button
+                  type="button"
+                  onClick={() => setSection('page-media')}
+                  className="text-left font-body text-[13px] studio-accent-text hover:underline cursor-pointer"
+                >
+                  {mediaStats.assignedSlots} / {mediaStats.totalSlots} page slots linked →
+                </button>
               </article>
 
               <article className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-6 flex flex-col gap-1.5">
@@ -447,10 +687,10 @@ export function AdminView() {
                       <td className="px-6 py-4 text-right">
                         <button
                           type="button"
-                          onClick={() => setSection('pages')}
+                          onClick={() => setSection('page-media')}
                           className="font-label text-[12px] font-semibold studio-accent-text hover:underline cursor-pointer"
                         >
-                          Edit
+                          Manage Media
                         </button>
                       </td>
                     </tr>
@@ -474,7 +714,7 @@ export function AdminView() {
                         </button>
                       </td>
                     </tr>
-                    {state.projects.slice(1).map((proj) => (
+                    {state.projects.map((proj) => (
                       <tr
                         key={proj.id}
                         className="hover:bg-light-surface-container/60 dark:hover:bg-dark-surface-container/60 transition-colors"
@@ -512,16 +752,35 @@ export function AdminView() {
           </div>
         )}
 
+        {/* CENTRAL MEDIA LIBRARY */}
+        {activeSection === 'media' && (
+          <MediaLibraryPanel onToast={showToast} />
+        )}
+
+        {/* PAGE-WISE MEDIA & CONTENT MANAGER */}
+        {activeSection === 'page-media' && (
+          <PageMediaManagerPanel onToast={showToast} />
+        )}
+
         {/* CONTENT & PAGES */}
         {activeSection === 'pages' && (
           <div className="flex flex-col gap-8 animate-studio-enter">
-            <header className="pb-6 border-b border-light-outline-variant dark:border-dark-outline-variant">
-              <h1 className="font-headline font-semibold text-[28px] sm:text-[32px]">
-                Content &amp; Pages
-              </h1>
-              <p className="font-body text-[15px] text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
-                Edit live studio hero copy and toggle page publication states.
-              </p>
+            <header className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-light-outline-variant dark:border-dark-outline-variant">
+              <div>
+                <h1 className="font-headline font-semibold text-[28px] sm:text-[32px]">
+                  Content &amp; Pages
+                </h1>
+                <p className="font-body text-[15px] text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
+                  Edit live studio hero copy and toggle page publication states.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSection('page-media')}
+                className="font-label text-[13px] font-semibold studio-accent-text hover:underline cursor-pointer"
+              >
+                Manage Page Images →
+              </button>
             </header>
 
             <section className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-6 flex flex-col gap-4">
@@ -655,10 +914,10 @@ export function AdminView() {
               </div>
               <button
                 type="button"
-                onClick={() => navigate({ view: 'tools' })}
+                onClick={() => setSection('page-media')}
                 className="font-label text-[13px] font-semibold studio-accent-text hover:underline cursor-pointer"
               >
-                Open Public Directory →
+                Edit Tool Thumbnails →
               </button>
             </header>
 
@@ -728,7 +987,7 @@ export function AdminView() {
                   Projects
                 </h1>
                 <p className="font-body text-[15px] text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
-                  Manage featured works displayed on the studio Home page.
+                  Manage featured works and cover images displayed on the studio Home page.
                 </p>
               </div>
               <button
@@ -742,133 +1001,90 @@ export function AdminView() {
             </header>
 
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-              {state.projects.map((proj) => (
-                <article
-                  key={proj.id}
-                  className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden flex flex-col"
-                >
-                  <StudioImage
-                    src={proj.imageUrl}
-                    alt={proj.imageAlt}
-                    className="w-full aspect-video object-cover border-b border-light-outline-variant dark:border-dark-outline-variant"
-                    fallbackLabel={proj.title}
-                  />
-                  <div className="p-6 flex flex-col gap-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <span className="font-label text-[11px] uppercase tracking-[0.08em] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                          {proj.discipline} · {proj.year}
-                        </span>
-                        <h2 className="font-headline text-[20px] font-semibold mt-0.5">
-                          {proj.title}
-                        </h2>
-                      </div>
+              {state.projects.map((proj) => {
+                const coverUrl = resolveAssetUrl(proj.coverAssetId, proj.imageUrl);
+                return (
+                  <article
+                    key={proj.id}
+                    className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden flex flex-col"
+                  >
+                    <div className="relative w-full aspect-video border-b border-light-outline-variant dark:border-dark-outline-variant bg-[#0E0E11]">
+                      <StudioImage
+                        src={coverUrl}
+                        alt={proj.imageAlt}
+                        className="w-full h-full object-cover"
+                        fallbackLabel={proj.title}
+                      />
                       <button
                         type="button"
-                        onClick={() => {
-                          deleteProject(proj.id);
-                          showToast(`Removed ${proj.title}.`);
-                        }}
-                        aria-label={`Delete ${proj.title}`}
-                        className="p-2 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-electric cursor-pointer"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-
-                    <textarea
-                      rows={2}
-                      value={proj.summary}
-                      onChange={(e) =>
-                        updateProject(proj.id, { summary: e.target.value })
-                      }
-                      className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-3.5 py-2 font-body text-[14px] focus:border-light-on-surface dark:focus:border-electric focus:outline-none"
-                    />
-
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="font-label text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        Release Status
-                      </span>
-                      <select
-                        value={proj.status}
-                        onChange={(e) =>
-                          updateProject(proj.id, {
-                            status: e.target.value as ProjectStatus,
+                        onClick={() =>
+                          setPickerTarget({
+                            kind: 'project',
+                            id: proj.id,
+                            title: proj.title,
+                            selectedAssetId: proj.coverAssetId,
                           })
                         }
-                        className="rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-4 py-1.5 font-label text-[12px] font-semibold focus:outline-none"
+                        className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-black/70 backdrop-blur-md border border-white/20 text-white px-3.5 py-1.5 font-label text-[12px] font-semibold hover:bg-black/85 transition-colors cursor-pointer"
                       >
-                        <option value="Released">Released</option>
-                        <option value="In Development">In Development</option>
-                        <option value="Concept">Concept</option>
-                      </select>
+                        <ImageIcon className="w-3.5 h-3.5" />
+                        <span>Change Cover</span>
+                      </button>
                     </div>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </div>
-        )}
+                    <div className="p-6 flex flex-col gap-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <span className="font-label text-[11px] uppercase tracking-[0.08em] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                            {proj.discipline} · {proj.year}
+                          </span>
+                          <h2 className="font-headline text-[20px] font-semibold mt-0.5">
+                            {proj.title}
+                          </h2>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            deleteProject(proj.id);
+                            showToast(`Removed ${proj.title}.`);
+                          }}
+                          aria-label={`Delete ${proj.title}`}
+                          className="p-2 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-electric cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
 
-        {/* MEDIA LIBRARY */}
-        {activeSection === 'media' && (
-          <div className="flex flex-col gap-8 animate-studio-enter">
-            <header className="pb-6 border-b border-light-outline-variant dark:border-dark-outline-variant">
-              <h1 className="font-headline font-semibold text-[28px] sm:text-[32px]">
-                Media Library
-              </h1>
-              <p className="font-body text-[15px] text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
-                Editorial photography assets bundled locally with the studio.
-              </p>
-            </header>
+                      <textarea
+                        rows={2}
+                        value={proj.summary}
+                        onChange={(e) =>
+                          updateProject(proj.id, { summary: e.target.value })
+                        }
+                        className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-3.5 py-2 font-body text-[14px] focus:border-light-on-surface dark:focus:border-electric focus:outline-none"
+                      />
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {state.media.map((asset) => (
-                <article
-                  key={asset.id}
-                  className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden flex flex-col"
-                >
-                  <StudioImage
-                    src={asset.path}
-                    alt={asset.alt}
-                    className="w-full aspect-video object-cover border-b border-light-outline-variant dark:border-dark-outline-variant"
-                    fallbackLabel={asset.name}
-                  />
-                  <div className="p-5 flex flex-col gap-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[13px] font-medium truncate">
-                        {asset.name}
-                      </span>
-                      <span className="font-label text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">
-                        {asset.aspect} · {asset.usedIn}
-                      </span>
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="font-label text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                          Release Status
+                        </span>
+                        <select
+                          value={proj.status}
+                          onChange={(e) =>
+                            updateProject(proj.id, {
+                              status: e.target.value as ProjectStatus,
+                            })
+                          }
+                          className="rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-4 py-1.5 font-label text-[12px] font-semibold focus:outline-none"
+                        >
+                          <option value="Released">Released</option>
+                          <option value="In Development">In Development</option>
+                          <option value="Concept">Concept</option>
+                        </select>
+                      </div>
                     </div>
-                    <input
-                      type="text"
-                      value={asset.alt}
-                      onChange={(e) =>
-                        updateMedia(asset.id, { alt: e.target.value })
-                      }
-                      aria-label={`Alt text for ${asset.name}`}
-                      className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-3 py-1.5 font-body text-[13px] focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleCopyPath(asset.id, asset.path)}
-                      className="self-start inline-flex items-center gap-1.5 font-label text-[12px] font-semibold studio-accent-text hover:underline cursor-pointer"
-                    >
-                      {copiedId === asset.id ? (
-                        <Check className="w-3.5 h-3.5" />
-                      ) : (
-                        <Copy className="w-3.5 h-3.5" />
-                      )}
-                      <span>
-                        {copiedId === asset.id ? 'Path copied' : 'Copy asset path'}
-                      </span>
-                    </button>
-                  </div>
-                </article>
-              ))}
+                  </article>
+                );
+              })}
             </div>
           </div>
         )}
@@ -882,7 +1098,7 @@ export function AdminView() {
                   Announcements &amp; Inbox
                 </h1>
                 <p className="font-body text-[15px] text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
-                  Publish studio dispatches and review incoming contact messages.
+                  Publish studio dispatches with imagery and review incoming contact messages.
                 </p>
               </div>
               <button
@@ -900,53 +1116,83 @@ export function AdminView() {
                 Dispatches ({state.announcements.length})
               </h2>
               <div className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant border border-light-outline-variant dark:border-dark-outline-variant rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low">
-                {state.announcements.map((item) => (
-                  <div
-                    key={item.id}
-                    className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                  >
-                    <div className="flex flex-col gap-1 min-w-0">
-                      <span className="font-label text-[11px] uppercase tracking-[0.08em] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        {item.dateLabel} · {item.tag}
-                      </span>
-                      <h3 className="font-title text-[16px] font-semibold">
-                        {item.title}
-                      </h3>
-                      <p className="font-body text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        {item.summary}
-                      </p>
+                {state.announcements.map((item) => {
+                  const coverUrl = resolveAssetUrl(item.coverAssetId);
+                  return (
+                    <div
+                      key={item.id}
+                      className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    >
+                      <div className="flex items-start gap-4 min-w-0">
+                        {coverUrl && (
+                          <div className="w-20 aspect-[4/3] rounded-lg overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant shrink-0 bg-[#0E0E11]">
+                            <StudioImage
+                              src={coverUrl}
+                              alt={item.title}
+                              className="w-full h-full object-cover"
+                              fallbackLabel={item.title}
+                            />
+                          </div>
+                        )}
+                        <div className="flex flex-col gap-1 min-w-0">
+                          <span className="font-label text-[11px] uppercase tracking-[0.08em] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                            {item.dateLabel} · {item.tag}
+                          </span>
+                          <h3 className="font-title text-[16px] font-semibold">
+                            {item.title}
+                          </h3>
+                          <p className="font-body text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                            {item.summary}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPickerTarget({
+                              kind: 'announcement',
+                              id: item.id,
+                              title: item.title,
+                              selectedAssetId: item.coverAssetId,
+                            })
+                          }
+                          className="inline-flex items-center gap-1.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant px-3 py-1 font-label text-[12px] font-semibold hover:border-light-on-surface dark:hover:border-electric transition-colors cursor-pointer"
+                        >
+                          <ImageIcon className="w-3.5 h-3.5" />
+                          <span>{coverUrl ? 'Change' : 'Add'} Image</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateAnnouncement(item.id, {
+                              status:
+                                item.status === 'Published' ? 'Draft' : 'Published',
+                            })
+                          }
+                          className={`font-label text-[12px] font-semibold cursor-pointer ${
+                            item.status === 'Published'
+                              ? 'studio-success-text'
+                              : 'studio-warning-text'
+                          }`}
+                        >
+                          {item.status}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            deleteAnnouncement(item.id);
+                            showToast('Announcement deleted.');
+                          }}
+                          aria-label={`Delete ${item.title}`}
+                          className="p-1.5 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-electric cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-3 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateAnnouncement(item.id, {
-                            status:
-                              item.status === 'Published' ? 'Draft' : 'Published',
-                          })
-                        }
-                        className={`font-label text-[12px] font-semibold cursor-pointer ${
-                          item.status === 'Published'
-                            ? 'studio-success-text'
-                            : 'studio-warning-text'
-                        }`}
-                      >
-                        {item.status}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          deleteAnnouncement(item.id);
-                          showToast('Announcement deleted.');
-                        }}
-                        aria-label={`Delete ${item.title}`}
-                        className="p-1.5 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-electric cursor-pointer"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </section>
 
@@ -961,15 +1207,10 @@ export function AdminView() {
               ) : (
                 <div className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant border border-light-outline-variant dark:border-dark-outline-variant rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low">
                   {state.inquiries.map((inq) => (
-                    <div
-                      key={inq.id}
-                      className="p-5 flex flex-col gap-2"
-                    >
+                    <div key={inq.id} className="p-5 flex flex-col gap-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2 text-[13px]">
-                          <span className="font-title font-semibold">
-                            {inq.name}
-                          </span>
+                          <span className="font-title font-semibold">{inq.name}</span>
                           <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
                             {inq.email}
                           </span>
@@ -1029,7 +1270,7 @@ export function AdminView() {
                 SEO &amp; Metadata
               </h1>
               <p className="font-body text-[15px] text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
-                Changes update document.title and OpenGraph meta tags immediately.
+                Changes update document title, meta tags, and social share preview image immediately.
               </p>
             </header>
 
@@ -1087,12 +1328,22 @@ export function AdminView() {
               </div>
 
               <div className="xl:col-span-5 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-6 flex flex-col gap-3">
-                <span className="font-label text-[12px] uppercase tracking-[0.08em] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Search &amp; Social Preview
-                </span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-label text-[12px] uppercase tracking-[0.08em] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Search &amp; Social Preview
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPickerTarget({ kind: 'seo-og' })}
+                    className="inline-flex items-center gap-1.5 font-label text-[12px] font-semibold studio-accent-text hover:underline cursor-pointer"
+                  >
+                    <ImageIcon className="w-3.5 h-3.5" />
+                    <span>Change Image</span>
+                  </button>
+                </div>
                 <div className="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest overflow-hidden">
                   <StudioImage
-                    src={state.seo.ogImage}
+                    src={resolveAssetUrl(state.seo.ogImageAssetId, state.seo.ogImage)}
                     alt="Social share preview"
                     className="w-full h-40 object-cover border-b border-light-outline-variant dark:border-dark-outline-variant"
                     fallbackLabel="OG Preview"
@@ -1201,17 +1452,20 @@ export function AdminView() {
                 System Health
               </h1>
               <p className="font-body text-[15px] text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
-                Real client-side diagnostics for the active browser session.
+                Live PostgreSQL media storage and site publishing summary.
               </p>
             </header>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
               <div className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-6 flex flex-col gap-1">
                 <span className="font-label text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Local Storage Payload
+                  Uploaded Media Size
                 </span>
                 <span className="font-headline text-[24px] font-semibold tabular-nums">
-                  {(storageBytes / 1024).toFixed(1)} KB
+                  {formatBytes(mediaStats.totalBytes)}
+                </span>
+                <span className="font-body text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {mediaStats.dbAssets} stored in database
                 </span>
               </div>
               <div className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-6 flex flex-col gap-1">
@@ -1219,7 +1473,10 @@ export function AdminView() {
                   Registered Assets
                 </span>
                 <span className="font-headline text-[24px] font-semibold tabular-nums">
-                  {state.media.length}
+                  {mediaStats.assetCount}
+                </span>
+                <span className="font-body text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {mediaStats.assignedSlots} / {mediaStats.totalSlots} slots assigned
                 </span>
               </div>
               <div className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-6 flex flex-col gap-1">
@@ -1250,7 +1507,7 @@ export function AdminView() {
                 Settings &amp; Backup
               </h1>
               <p className="font-body text-[15px] text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
-                Export, restore, or reset local studio configuration.
+                Export, restore, or reset studio configuration JSON. Uploaded media files remain safely preserved in the database.
               </p>
             </header>
 
@@ -1312,6 +1569,19 @@ export function AdminView() {
           </div>
         )}
       </main>
+
+      {/* Centralized Media Picker for Projects, Announcements, and SEO OG Image */}
+      {pickerConfig && (
+        <MediaPickerModal
+          open={Boolean(pickerTarget)}
+          onClose={() => setPickerTarget(null)}
+          title={pickerConfig.title}
+          selectedAssetId={pickerConfig.selectedAssetId}
+          defaultCategory={pickerConfig.defaultCategory}
+          recommendedAspect={pickerConfig.recommendedAspect}
+          onSelect={(asset) => pickerConfig.onSelect(asset.id)}
+        />
+      )}
 
       {/* New Announcement Modal */}
       <ModalShell
@@ -1411,6 +1681,34 @@ export function AdminView() {
         maxWidthClass="max-w-xl"
       >
         <form onSubmit={handleCreateProject} className="flex flex-col gap-4">
+          <div className="flex items-center gap-4">
+            <div className="w-28 aspect-video rounded-lg overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant bg-[#0E0E11] shrink-0">
+              <StudioImage
+                src={resolveAssetUrl(
+                  projCoverAssetId ||
+                    state.media.find((m) => m.category === 'projects')?.id ||
+                    state.media[0]?.id,
+                )}
+                alt="New project cover preview"
+                className="w-full h-full object-cover"
+                fallbackLabel="Cover"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <span className="font-label text-[12px] font-semibold">
+                Cover Image
+              </span>
+              <button
+                type="button"
+                onClick={() => setPickerTarget({ kind: 'new-project' })}
+                className="self-start inline-flex items-center gap-1.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant px-3.5 py-1.5 font-label text-[12px] font-semibold hover:border-light-on-surface dark:hover:border-electric transition-colors cursor-pointer"
+              >
+                <ImageIcon className="w-3.5 h-3.5" />
+                <span>Choose / Upload Cover</span>
+              </button>
+            </div>
+          </div>
+
           <label className="flex flex-col gap-1.5">
             <span className="font-label text-[12px] font-semibold">Title</span>
             <input
@@ -1499,7 +1797,7 @@ export function AdminView() {
       >
         <div className="flex flex-col gap-5">
           <p className="font-body text-[14px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            This clears local edits, custom announcements, projects, and saved inquiries and restores the default EUPHORIC studio state.
+            This restores default copy, projects, announcements, and SEO settings while keeping uploaded media assets intact in PostgreSQL.
           </p>
           <div className="flex justify-end gap-3">
             <button

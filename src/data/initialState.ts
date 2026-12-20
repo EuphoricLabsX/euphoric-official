@@ -1,4 +1,4 @@
-import type { StudioState } from '../types/studio';
+import type { MediaAsset, MediaSlot, StudioState } from '../types/studio';
 
 export const STUDIO_IMAGES = {
   heroSculpture: '/src/assets/images/studio_hero_sculpture_1797777297367.jpg',
@@ -6,6 +6,249 @@ export const STUDIO_IMAGES = {
   projectPrism: '/src/assets/images/studio_project_prism_1797777297521.jpg',
   aboutMaterial: '/src/assets/images/studio_about_material_1797777297903.jpg',
 } as const;
+
+export const INITIAL_MEDIA_ASSETS: MediaAsset[] = [
+  {
+    id: 'media-hero-sculpture',
+    name: 'EUPHORIC Hero Sculpture',
+    filename: 'studio_hero_sculpture.jpg',
+    category: 'hero',
+    mimeType: 'image/jpeg',
+    fileSize: 284000,
+    width: 1200,
+    height: 1600,
+    alt: 'Sculptural charcoal architectural planes and smoked glass prism',
+    storageType: 'bundle',
+    path: STUDIO_IMAGES.heroSculpture,
+    version: 1,
+    isDefault: true,
+    aspect: '3:4',
+    usedIn: [],
+  },
+  {
+    id: 'media-project-monolith',
+    name: 'Prism Workspace Study',
+    filename: 'studio_project_monolith.jpg',
+    category: 'projects',
+    mimeType: 'image/jpeg',
+    fileSize: 312000,
+    width: 1600,
+    height: 900,
+    alt: 'Monolith Workspace architectural study with matte aluminum desk and smoked acrylic dividers',
+    storageType: 'bundle',
+    path: STUDIO_IMAGES.projectMonolith,
+    version: 1,
+    isDefault: true,
+    aspect: '16:9',
+    usedIn: [],
+  },
+  {
+    id: 'media-project-prism',
+    name: 'Kinetic Surface Optical Study',
+    filename: 'studio_project_prism.jpg',
+    category: 'tools',
+    mimeType: 'image/jpeg',
+    fileSize: 298000,
+    width: 1440,
+    height: 1080,
+    alt: 'Kinetic Surface Engine optical glass study with caustic refraction',
+    storageType: 'bundle',
+    path: STUDIO_IMAGES.projectPrism,
+    version: 1,
+    isDefault: true,
+    aspect: '4:3',
+    usedIn: [],
+  },
+  {
+    id: 'media-about-material',
+    name: 'About Studio Material Study',
+    filename: 'studio_about_material.jpg',
+    category: 'about',
+    mimeType: 'image/jpeg',
+    fileSize: 276000,
+    width: 1440,
+    height: 1080,
+    alt: 'Layered translucent acrylic, brushed steel, ceramic, and raw linen study',
+    storageType: 'bundle',
+    path: STUDIO_IMAGES.aboutMaterial,
+    version: 1,
+    isDefault: true,
+    aspect: '4:3',
+    usedIn: [],
+  },
+];
+
+export const INITIAL_MEDIA_SLOTS: MediaSlot[] = [
+  // Home
+  {
+    slotKey: 'home.hero.primary',
+    pageGroup: 'home',
+    label: 'Homepage Hero Visual',
+    description: 'Primary portrait sculpture displayed beside the hero headline.',
+    recommendedAspect: '3:4',
+    assetId: 'media-hero-sculpture',
+  },
+  {
+    slotKey: 'home.hero.background',
+    pageGroup: 'home',
+    label: 'Homepage Hero Background',
+    description: 'Optional subtle atmospheric visual layer rendered behind the hero section.',
+    recommendedAspect: '16:9',
+    assetId: null,
+  },
+  {
+    slotKey: 'home.featured.accent',
+    pageGroup: 'home',
+    label: 'Homepage Decorative Accent',
+    description: 'Optional editorial banner strip separating introduction and ecosystem index.',
+    recommendedAspect: '16:9',
+    assetId: null,
+  },
+  // Discover
+  {
+    slotKey: 'discover.visual',
+    pageGroup: 'discover',
+    label: 'Discover Section Visual',
+    description: 'Visual header image accompanying the Digital Ecosystem disciplines.',
+    recommendedAspect: '16:9',
+    assetId: null,
+  },
+  // Projects
+  {
+    slotKey: 'projects.banner',
+    pageGroup: 'projects',
+    label: 'Projects Section Banner',
+    description: 'Optional wide header banner shown above the Selected Works grid.',
+    recommendedAspect: '16:9',
+    assetId: null,
+  },
+  // Tools
+  {
+    slotKey: 'tools.banner',
+    pageGroup: 'tools',
+    label: 'Tools Directory Banner',
+    description: 'Optional editorial hero banner displayed at the top of the Tools & Utilities page.',
+    recommendedAspect: '16:9',
+    assetId: null,
+  },
+  {
+    slotKey: 'tools.spectrum.thumb',
+    pageGroup: 'tools',
+    label: 'Spectrum Contrast Lab Thumbnail',
+    description: 'Thumbnail / illustration shown for Spectrum Contrast Lab.',
+    recommendedAspect: '4:3',
+    assetId: null,
+  },
+  {
+    slotKey: 'tools.vector.thumb',
+    pageGroup: 'tools',
+    label: 'Vector Path Cleaner Thumbnail',
+    description: 'Thumbnail / illustration shown for Vector Path Cleaner.',
+    recommendedAspect: '4:3',
+    assetId: null,
+  },
+  {
+    slotKey: 'tools.type.thumb',
+    pageGroup: 'tools',
+    label: 'Type Scale Architect Thumbnail',
+    description: 'Thumbnail / illustration shown for Type Scale Architect.',
+    recommendedAspect: '4:3',
+    assetId: null,
+  },
+  {
+    slotKey: 'tools.data.thumb',
+    pageGroup: 'tools',
+    label: 'Structured Data Formatter Thumbnail',
+    description: 'Thumbnail / illustration shown for Structured Data Formatter.',
+    recommendedAspect: '4:3',
+    assetId: null,
+  },
+  {
+    slotKey: 'tools.blur.thumb',
+    pageGroup: 'tools',
+    label: 'Surface Blur Composer Thumbnail',
+    description: 'Thumbnail / illustration shown for Surface Blur Composer.',
+    recommendedAspect: '4:3',
+    assetId: null,
+  },
+  {
+    slotKey: 'tools.blur.backdrop',
+    pageGroup: 'tools',
+    label: 'Surface Blur Composer Backdrop',
+    description: 'Live optical photography displayed behind the glass card preview inside Surface Blur Composer.',
+    recommendedAspect: '4:3',
+    assetId: 'media-project-prism',
+  },
+  // About
+  {
+    slotKey: 'about.material',
+    pageGroup: 'about',
+    label: 'About Material Study',
+    description: 'Primary square/4:3 editorial visual beside the studio manifesto quote.',
+    recommendedAspect: '4:3',
+    assetId: 'media-about-material',
+  },
+  {
+    slotKey: 'about.banner',
+    pageGroup: 'about',
+    label: 'About Section Banner',
+    description: 'Optional wide visual banner displayed above the About EUPHORIC section.',
+    recommendedAspect: '16:9',
+    assetId: null,
+  },
+  // Resources
+  {
+    slotKey: 'resources.thumb',
+    pageGroup: 'resources',
+    label: 'Resources & Guides Visual',
+    description: 'Optional thumbnail accompanying the studio resources / library area.',
+    recommendedAspect: '4:3',
+    assetId: null,
+  },
+  // Updates
+  {
+    slotKey: 'updates.banner',
+    pageGroup: 'updates',
+    label: 'Latest Updates Banner',
+    description: 'Optional header visual shown inside the Studio Dispatches & Releases section.',
+    recommendedAspect: '16:9',
+    assetId: null,
+  },
+  // Contact
+  {
+    slotKey: 'contact.visual',
+    pageGroup: 'contact',
+    label: 'Contact Section Visual',
+    description: 'Optional visual beside the final Contact call-to-action.',
+    recommendedAspect: '16:9',
+    assetId: null,
+  },
+  // Branding & Footer
+  {
+    slotKey: 'branding.logo',
+    pageGroup: 'branding',
+    label: 'Header Logo Mark',
+    description: 'Optional custom logo image replacing the geometric EUPHORIC mark in the top navigation bar.',
+    recommendedAspect: '1:1',
+    assetId: null,
+  },
+  {
+    slotKey: 'branding.footerLogo',
+    pageGroup: 'footer',
+    label: 'Footer Logo Mark',
+    description: 'Optional custom logo mark displayed in the site footer branding column.',
+    recommendedAspect: '1:1',
+    assetId: null,
+  },
+  {
+    slotKey: 'branding.favicon',
+    pageGroup: 'branding',
+    label: 'Browser Favicon',
+    description: 'Custom icon applied live to the browser tab favicon.',
+    recommendedAspect: '1:1',
+    assetId: null,
+  },
+];
 
 export const INITIAL_STUDIO_STATE: StudioState = {
   hero: {
@@ -27,6 +270,9 @@ export const INITIAL_STUDIO_STATE: StudioState = {
     ctaHeadingLead: 'Ready to turn a sharp',
     ctaHeadingItalic: 'concept',
     ctaHeadingTrail: 'into software?',
+    footerTagline:
+      'Building ideas into reality. Experimental creative technology studio and digital tools ecosystem.',
+    copyrightText: '© 2026 EUPHORIC. All Rights Reserved.',
   },
   projects: [
     {
@@ -41,7 +287,10 @@ export const INITIAL_STUDIO_STATE: StudioState = {
       year: '2026',
       discipline: 'Software · Productivity',
       imageUrl: STUDIO_IMAGES.projectMonolith,
-      imageAlt: 'Monolith Workspace architectural study with matte aluminum workstation and smoked acrylic dividers',
+      coverAssetId: 'media-project-monolith',
+      galleryAssetIds: [],
+      imageAlt:
+        'Monolith Workspace architectural study with matte aluminum workstation and smoked acrylic dividers',
       highlights: [
         'Local-first document storage with instant JSON & Markdown export',
         'Dual dark/light architectural themes calibrated for long reading sessions',
@@ -62,7 +311,10 @@ export const INITIAL_STUDIO_STATE: StudioState = {
       year: '2026',
       discipline: 'Lab · Graphics Engineering',
       imageUrl: STUDIO_IMAGES.projectPrism,
-      imageAlt: 'Kinetic Surface Engine optical glass study with layered smoked glass slabs and caustic light',
+      coverAssetId: 'media-project-prism',
+      galleryAssetIds: [],
+      imageAlt:
+        'Kinetic Surface Engine optical glass study with layered smoked glass slabs and caustic light',
       highlights: [
         'Real-time luminance balancing behind translucent floating surfaces',
         'Zero-layout-shift compositor presets safe for 60fps scrolling',
@@ -87,6 +339,7 @@ export const INITIAL_STUDIO_STATE: StudioState = {
       version: '1.2',
       active: true,
       featured: true,
+      thumbnailSlotKey: 'tools.spectrum.thumb',
     },
     {
       id: 'tool-vector-cleaner',
@@ -101,6 +354,7 @@ export const INITIAL_STUDIO_STATE: StudioState = {
       keywords: ['vector', 'path', 'cleaner', 'svg', 'optimizer', 'markup', 'graphics'],
       version: '1.0',
       active: true,
+      thumbnailSlotKey: 'tools.vector.thumb',
     },
     {
       id: 'tool-type-scale',
@@ -115,6 +369,7 @@ export const INITIAL_STUDIO_STATE: StudioState = {
       keywords: ['type', 'scale', 'architect', 'font', 'modular', 'ramp', 'typography'],
       version: '1.1',
       active: true,
+      thumbnailSlotKey: 'tools.type.thumb',
     },
     {
       id: 'tool-data-formatter',
@@ -129,6 +384,7 @@ export const INITIAL_STUDIO_STATE: StudioState = {
       keywords: ['json', 'yaml', 'schema', 'formatter', 'validator', 'diff', 'developer', 'data'],
       version: '1.0',
       active: true,
+      thumbnailSlotKey: 'tools.data.thumb',
     },
     {
       id: 'tool-surface-blur',
@@ -143,6 +399,7 @@ export const INITIAL_STUDIO_STATE: StudioState = {
       keywords: ['surface', 'blur', 'composer', 'glassmorphism', 'backdrop', 'css', 'graphics'],
       version: '1.0',
       active: true,
+      thumbnailSlotKey: 'tools.blur.thumb',
     },
   ],
   announcements: [
@@ -155,6 +412,7 @@ export const INITIAL_STUDIO_STATE: StudioState = {
         'Introducing our unified visual grammar pairing charcoal architectural planes, warm ivory paper, and disciplined electric lime accents.',
       body: 'Over the past quarter we consolidated our public studio showcase, browser-native utility suite, and internal publishing console under a single design system.\n\nThe core premise is restraint: Space Grotesk provides grounded architectural structure, Instrument Serif introduces moments of editorial tension, and Manrope keeps technical prose legible across dense tools and long essays.\n\nEvery surface switches cleanly between Obsidian Charcoal (dark mode) and Warm Stone (light mode) while preserving strict WCAG AA contrast ratios—especially where our #C8F526 electric accent interacts with text.',
       status: 'Published',
+      coverAssetId: null,
     },
     {
       id: 'ann-spectrum-v12',
@@ -165,6 +423,7 @@ export const INITIAL_STUDIO_STATE: StudioState = {
         'Updated our contrast verification instrument with instant 9-step tonal palette generation and CSS custom property export.',
       body: 'Spectrum Contrast Lab v1.2 expands beyond binary pass/fail checks. You can now preview foreground/background pairs against realistic headline, body, and button UI specimens, then derive a balanced light-to-dark tonal scale from any primary color.\n\nAll calculations execute locally in the browser using the WCAG 2.1 relative luminance specification, with zero analytics or remote calls.',
       status: 'Published',
+      coverAssetId: null,
     },
   ],
   pages: [
@@ -274,7 +533,7 @@ export const INITIAL_STUDIO_STATE: StudioState = {
       section: 'Conversion',
       status: 'Published',
       lastUpdated: 'Nov 04, 2026',
-      summary: 'Direct studio inquiry form routed locally to the admin inbox.',
+      summary: 'Direct studio inquiry form routed to the PostgreSQL admin inbox.',
     },
     {
       id: 'page-privacy',
@@ -283,7 +542,7 @@ export const INITIAL_STUDIO_STATE: StudioState = {
       section: 'Legal',
       status: 'Published',
       lastUpdated: 'Oct 28, 2026',
-      summary: 'Local-first privacy disclosure detailing zero third-party tracking.',
+      summary: 'Privacy disclosure detailing how browser utilities and media storage operate.',
     },
     {
       id: 'page-terms',
@@ -304,40 +563,8 @@ export const INITIAL_STUDIO_STATE: StudioState = {
       summary: 'Attribution, licensing, and intellectual property statements.',
     },
   ],
-  media: [
-    {
-      id: 'media-hero-sculpture',
-      name: 'studio_hero_sculpture.jpg',
-      path: STUDIO_IMAGES.heroSculpture,
-      alt: 'Sculptural charcoal architectural planes and smoked glass prism',
-      aspect: '3:4',
-      usedIn: 'Home Hero',
-    },
-    {
-      id: 'media-project-monolith',
-      name: 'studio_project_monolith.jpg',
-      path: STUDIO_IMAGES.projectMonolith,
-      alt: 'Monolith Workspace architectural study with matte aluminum desk',
-      aspect: '16:9',
-      usedIn: 'Prism Workspace',
-    },
-    {
-      id: 'media-project-prism',
-      name: 'studio_project_prism.jpg',
-      path: STUDIO_IMAGES.projectPrism,
-      alt: 'Kinetic Surface Engine optical glass study with caustic refraction',
-      aspect: '4:3',
-      usedIn: 'Kinetic Surface Engine',
-    },
-    {
-      id: 'media-about-material',
-      name: 'studio_about_material.jpg',
-      path: STUDIO_IMAGES.aboutMaterial,
-      alt: 'Layered translucent acrylic, brushed steel, ceramic, and raw linen study',
-      aspect: '4:3',
-      usedIn: 'About EUPHORIC & Surface Blur Composer',
-    },
-  ],
+  media: INITIAL_MEDIA_ASSETS,
+  mediaSlots: INITIAL_MEDIA_SLOTS,
   inquiries: [
     {
       id: 'inq-initial-1',
@@ -356,6 +583,7 @@ export const INITIAL_STUDIO_STATE: StudioState = {
       'An independent digital studio and experimental software laboratory crafting browser-native utilities, architectural web experiences, and purposeful tools.',
     canonicalUrl: 'https://euphoric.studio',
     ogImage: STUDIO_IMAGES.heroSculpture,
+    ogImageAssetId: 'media-hero-sculpture',
     indexingEnabled: true,
   },
   appearance: {

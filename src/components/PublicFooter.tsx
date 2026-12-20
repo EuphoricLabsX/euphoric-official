@@ -8,7 +8,8 @@ interface PublicFooterProps {
 }
 
 export function PublicFooter({ compact = false, onOpenLegal }: PublicFooterProps) {
-  const { navigate } = useStudio();
+  const { state, navigate, resolveSlot } = useStudio();
+  const footerLogo = resolveSlot('branding.footerLogo');
 
   if (compact) {
     return (
@@ -17,9 +18,16 @@ export function PublicFooter({ compact = false, onOpenLegal }: PublicFooterProps
           <button
             type="button"
             onClick={() => navigate({ view: 'home' })}
-            className="font-display text-[20px] font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface cursor-pointer"
+            className="flex items-center gap-2 font-display text-[20px] font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface cursor-pointer"
           >
-            EUPHORIC
+            {footerLogo.url && (
+              <img
+                src={footerLogo.url}
+                alt={footerLogo.asset?.alt || 'EUPHORIC footer logo'}
+                className="w-6 h-6 object-contain rounded-sm"
+              />
+            )}
+            <span>EUPHORIC</span>
           </button>
           <div className="flex flex-wrap items-center justify-center gap-6">
             <button
@@ -30,7 +38,7 @@ export function PublicFooter({ compact = false, onOpenLegal }: PublicFooterProps
               /build-admin
             </button>
             <p className="font-body text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              © 2026 EUPHORIC. All Rights Reserved.
+              {state.hero.copyrightText}
             </p>
           </div>
         </div>
@@ -42,11 +50,20 @@ export function PublicFooter({ compact = false, onOpenLegal }: PublicFooterProps
     <footer className="border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
       <div className="max-w-[1360px] mx-auto px-6 py-12 grid grid-cols-1 md:grid-cols-12 gap-8">
         <div className="md:col-span-5 flex flex-col gap-2">
-          <span className="font-display text-[20px] font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface">
-            EUPHORIC
-          </span>
+          <div className="flex items-center gap-2.5">
+            {footerLogo.url && (
+              <img
+                src={footerLogo.url}
+                alt={footerLogo.asset?.alt || 'EUPHORIC footer logo'}
+                className="w-6 h-6 object-contain rounded-sm"
+              />
+            )}
+            <span className="font-display text-[20px] font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface">
+              EUPHORIC
+            </span>
+          </div>
           <p className="font-body text-[13px] leading-5 text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-xs">
-            Building ideas into reality. Experimental creative technology studio and digital tools ecosystem.
+            {state.hero.footerTagline}
           </p>
         </div>
 
@@ -135,7 +152,7 @@ export function PublicFooter({ compact = false, onOpenLegal }: PublicFooterProps
       <div className="border-t border-light-outline-variant/60 dark:border-dark-outline-variant">
         <div className="max-w-[1360px] mx-auto px-6 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <p className="font-body text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            © 2026 EUPHORIC. All Rights Reserved.
+            {state.hero.copyrightText}
           </p>
           <button
             type="button"
