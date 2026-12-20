@@ -127,12 +127,14 @@ interface StudioContextValue {
   authUser: User | null;
   adminProfile: AdminUserProfile | null;
   authReady: boolean;
+  isVerifyingAuth: boolean;
   authError: string | null;
   isAdminAuthenticated: boolean;
   navigate: (next: AppRoute) => void;
   toggleTheme: () => void;
   signInAdmin: () => Promise<void>;
   signOutAdmin: () => Promise<void>;
+  verifyAdminSession: (targetUser?: User | null) => Promise<void>;
   refreshPublicData: () => Promise<void>;
   refreshAdminData: () => Promise<void>;
   resolveAsset: (assetId: string | null | undefined) => MediaAsset | null;
@@ -190,6 +192,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [adminProfile, setAdminProfile] = useState<AdminUserProfile | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [isVerifyingAuth, setIsVerifyingAuth] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
   const saveTimerRef = useRef<number | null>(null);
@@ -260,39 +263,77 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     refreshPublicData();
   }, [refreshPublicData]);
 
+  const verifyAdminSession = useCallback(async (targetUser?: User | null) => {
+    const activeUser = targetUser ?? auth.currentUser;
+    if (!activeUser) {
+      setAdminProfile(null);
+      setAuthReady(true);
+      setIsVerifyingAuth(false);
+      return;
+    }
+
+    setIsVerifyingAuth(true);
+    setAuthError(null);
+    try {
+      const fetchProfile = async (forceRefresh: boolean) => {
+        const token = await activeUser.getIdToken(forceRefresh);
+        return fetch('/api/auth/me', {
+          cache: 'no-store',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      };
+
+      let res = await fetchProfile(false);
+      if (res.status === 401) {
+        res = await fetchProfile(true);
+      }
+
+      if (res.ok) {
+        const data = (await res.json()) as { user: AdminUserProfile };
+        setAdminProfile(data.user);
+        if (data.user?.role === 'admin') {
+          setAuthError(null);
+        } else {
+          setAuthError(
+            `Signed in as ${data.user.email}, which does not have administrator permissions.`,
+          );
+        }
+      } else {
+        setAdminProfile(null);
+        const contentType = res.headers.get('content-type') ?? '';
+        if (contentType.includes('application/json')) {
+          const errData = (await res.json().catch(() => ({}))) as { error?: string };
+          setAuthError(
+            errData.error ?? `Unable to verify administrator session (HTTP ${res.status}).`,
+          );
+        } else {
+          setAuthError(
+            `Verification endpoint returned an unexpected response (HTTP ${res.status}). Please refresh or restart the server.`,
+          );
+        }
+      }
+    } catch (err) {
+      console.error('Auth profile fetch error:', err);
+      setAdminProfile(null);
+      setAuthError(
+        err instanceof Error
+          ? `Could not reach verification server: ${err.message}`
+          : 'Could not reach verification server. Please try again.',
+      );
+    } finally {
+      setIsVerifyingAuth(false);
+      setAuthReady(true);
+    }
+  }, []);
+
   // Listen to Firebase Auth state changes
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setAuthUser(user);
-      if (!user) {
-        setAdminProfile(null);
-        setAuthReady(true);
-        return;
-      }
-      try {
-        const res = await authFetch('/api/auth/me');
-        if (res.ok) {
-          const data = (await res.json()) as { user: AdminUserProfile };
-          setAdminProfile(data.user);
-          if (data.user?.role === 'admin') {
-            setAuthError(null);
-          } else {
-            setAuthError(
-              `Signed in as ${data.user.email}, which does not have administrator permissions.`,
-            );
-          }
-        } else {
-          setAdminProfile(null);
-        }
-      } catch (err) {
-        console.error('Auth profile fetch error:', err);
-        setAdminProfile(null);
-      } finally {
-        setAuthReady(true);
-      }
+      await verifyAdminSession(user);
     });
     return () => unsubscribe();
-  }, []);
+  }, [verifyAdminSession]);
 
   // Whenever admin signs in and is verified, load full admin state (including private inquiries)
   useEffect(() => {
@@ -912,12 +953,14 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       authUser,
       adminProfile,
       authReady,
+      isVerifyingAuth,
       authError,
       isAdminAuthenticated,
       navigate,
       toggleTheme,
       signInAdmin,
       signOutAdmin,
+      verifyAdminSession,
       refreshPublicData,
       refreshAdminData,
       resolveAsset,
@@ -955,12 +998,14 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       authUser,
       adminProfile,
       authReady,
+      isVerifyingAuth,
       authError,
       isAdminAuthenticated,
       navigate,
       toggleTheme,
       signInAdmin,
       signOutAdmin,
+      verifyAdminSession,
       refreshPublicData,
       refreshAdminData,
       resolveAsset,

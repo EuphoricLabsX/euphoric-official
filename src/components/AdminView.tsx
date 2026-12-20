@@ -70,6 +70,7 @@ export function AdminView() {
     toggleTheme,
     navigate,
     authReady,
+    isVerifyingAuth,
     authUser,
     adminProfile,
     authError,
@@ -78,6 +79,7 @@ export function AdminView() {
     syncError,
     signInAdmin,
     signOutAdmin,
+    verifyAdminSession,
     resolveAssetUrl,
     updateHero,
     updateSeo,
@@ -237,7 +239,7 @@ export function AdminView() {
   };
 
   // Loading auth state
-  if (!authReady) {
+  if (!authReady || (authUser && isVerifyingAuth)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface p-6">
         <div className="flex items-center gap-3 font-label text-[14px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -322,14 +324,24 @@ export function AdminView() {
                 Sign in with Google
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={signOutAdmin}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-5 py-3 font-label text-[14px] font-semibold cursor-pointer"
-              >
-                <LogOut className="w-4 h-4" />
-                <span>Sign out ({authUser.email})</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => verifyAdminSession()}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-electric text-on-electric px-5 py-3 font-label text-[14px] font-semibold hover:opacity-95 transition-opacity cursor-pointer"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  <span>Retry Verification</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={signOutAdmin}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-5 py-3 font-label text-[14px] font-semibold cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span>Sign out ({authUser.email})</span>
+                </button>
+              </>
             )}
 
             <button

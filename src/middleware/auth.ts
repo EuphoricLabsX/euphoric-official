@@ -101,9 +101,21 @@ export const requireAuth = async (
     return;
   }
 
+  let decoded: DecodedIdToken;
   try {
-    const decoded = await adminAuth.verifyIdToken(token);
-    req.user = decoded;
+    decoded = await adminAuth.verifyIdToken(token);
+  } catch (error) {
+    const code = (error as { code?: string } | null)?.code ?? 'invalid-token';
+    console.error('Firebase token verification error:', code, error);
+    res.status(401).json({
+      error: `Session verification failed (${code}). Please refresh or sign in again.`,
+    });
+    return;
+  }
+
+  req.user = decoded;
+
+  try {
     const dbUser = await resolveUserRole(
       decoded.uid,
       decoded.email ?? '',
@@ -112,8 +124,10 @@ export const requireAuth = async (
     req.dbUser = dbUser;
     next();
   } catch (error) {
-    console.error('Auth verification error:', error);
-    res.status(401).json({ error: 'Unauthorized: Invalid or expired session.' });
+    console.error('Database user sync error:', error);
+    res.status(500).json({
+      error: 'Could not verify your administrator profile in the database. Please try again.',
+    });
   }
 };
 
